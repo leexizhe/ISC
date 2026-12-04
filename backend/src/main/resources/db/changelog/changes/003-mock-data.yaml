@@ -1,0 +1,20 @@
+databaseChangeLog:
+  # Demo data for local development. Runs only in the "mock" context (on by default, see application.yml) and only into
+  # an empty database, so it never collides with real registrations. Reset the database to get a fresh copy.
+  - changeSet:
+      id: 003-mock-data
+      author: isc
+      context: mock
+      dbms: mysql
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 0
+            sql: SELECT COUNT(*) FROM participant
+      changes:
+        - sqlFile:
+            path: mock-data.sql
+            relativeToChangelogFile: true
+            splitStatements: true
+            stripComments: true
+            encoding: UTF-8

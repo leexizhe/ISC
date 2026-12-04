@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body style="margin:0;background:#e9edf2;font-family:Arial,Helvetica,sans-serif;color:#1d2733;">
+<div style="max-width:760px;margin:24px auto;background:#ffffff;border-radius:6px;overflow:hidden;">
+  <div th:replace="~{mail/fragments :: header}"></div>
+  <div style="padding:24px 28px;font-size:14px;line-height:1.6;">
+    <p>Dear <strong th:text="${recipientName}">Coordinator</strong>,</p>
+    <p>Please find below the candidate roster for the upcoming session. The roster is also attached as a CSV file.</p>
+    <table style="border-collapse:collapse;font-size:14px;margin:12px 0;">
+      <tr><td style="padding:4px 12px 4px 0;color:#5b6573;">Course</td>
+        <td><strong th:text="${courseName}">Course</strong> (<span th:text="${courseCode}">CODE</span>)</td></tr>
+      <tr><td style="padding:4px 12px 4px 0;color:#5b6573;">Date / time</td>
+        <td><span th:text="${examDate}">Date</span>, <span th:text="${startTime}">Time</span></td></tr>
+      <tr><td style="padding:4px 12px 4px 0;color:#5b6573;">Venue</td><td th:text="${venue}">Venue</td></tr>
+      <tr><td style="padding:4px 12px 4px 0;color:#5b6573;">Candidates</td>
+        <td><span th:text="${#lists.size(rows)}">0</span> / <span th:text="${capacity}">8</span></td></tr>
+    </table>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead>
+      <tr style="background:#0b2a4a;color:#ffffff;text-align:left;">
+        <th style="padding:6px;">No</th><th style="padding:6px;">Name</th><th style="padding:6px;">ID</th>
+        <th style="padding:6px;">Nationality</th><th style="padding:6px;">Company</th>
+        <th style="padding:6px;">Mobile</th><th style="padding:6px;">Attempt</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="row, stat : ${rows}" th:style="${stat.even} ? 'background:#f3f5f8;' : ''">
+        <td style="padding:6px;" th:text="${row.no()}">1</td>
+        <td style="padding:6px;" th:text="${row.name()}">Name</td>
+        <td style="padding:6px;" th:text="${row.id()}">S****567D</td>
+        <td style="padding:6px;" th:text="${row.nationality()}">SG</td>
+        <td style="padding:6px;" th:text="${row.company()}">Co</td>
+        <td style="padding:6px;" th:text="${row.mobile()}">9</td>
+        <td style="padding:6px;" th:text="${row.attempt()}">1</td>
+      </tr>
+      </tbody>
+    </table>
+    <p style="font-size:12px;color:#5b6573;">ID numbers are masked. Candidates have been asked to bring their
+      original ID and CoC for verification.</p>
+    <p>Regards,<br>ISC Registration Counter</p>
+  </div>
+  <div th:replace="~{mail/fragments :: footer}"></div>
+</div>
+</body>
+</html>

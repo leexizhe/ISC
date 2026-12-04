@@ -1,0 +1,21 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-seed-courses
+      author: isc
+      changes:
+        - loadData:
+            tableName: course
+            file: courses.csv
+            relativeToChangelogFile: true
+            separator: ','
+            encoding: UTF-8
+            columns:
+              - column: { name: code, type: STRING }
+              - column: { name: name, type: STRING }
+              - column: { name: category, type: STRING }
+              - column: { name: variant, type: STRING }
+              - column: { name: duration_days, type: NUMERIC }
+              - column: { name: fee_sgd, type: NUMERIC }
+              - column: { name: cert_validity_years, type: NUMERIC }
+              - column: { name: target_audience, type: STRING }
+              - column: { name: active, type: BOOLEAN }

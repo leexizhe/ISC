@@ -1,0 +1,31 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: isc-mysql
+    environment:
+      MYSQL_DATABASE: isc
+      MYSQL_USER: isc
+      MYSQL_PASSWORD: isc
+      MYSQL_ROOT_PASSWORD: root
+      TZ: Asia/Singapore
+    ports:
+      - "3306:3306"
+    volumes:
+      - isc-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: isc-mailpit
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI
+    environment:
+      TZ: Asia/Singapore
+
+volumes:
+  isc-mysql-data:

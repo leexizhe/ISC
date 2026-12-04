@@ -1,0 +1,13 @@
+code,name,category,variant,duration_days,fee_sgd,cert_validity_years,target_audience,active
+TMT-NEW,New Tug Master Training Course,Tug Master Training,NEW,1.0,280.00,2,"New tug masters of MPA-approved harbour towage service providers",true
+TMT-REF,Tug Master Refresher Course (Experienced Tug Master),Tug Master Training,REFRESHER,0.5,180.00,2,"Experienced tug masters of MPA-approved harbour towage service providers",true
+PLTM,Port Limit Tanker Master Course & Assessment,Port Limit Tanker Master,NEW,1.5,610.05,2,"Masters of port limit tankers and bunker barges (300 GT and above)",true
+PLTM-REF,Port Limit Tanker Master Refresher Course & Assessment,Port Limit Tanker Master,REFRESHER,0.5,250.00,2,"Holders of the Port Limit Tanker Master certificate due for revalidation",true
+PLSG,Port Limit Special Grade (Deck Officer) Course & Assessment,Port Limit Special Grade,NEW,2.0,450.00,2,"Deck officers seeking the Port Limit Special Grade endorsement",true
+PFSC,Passenger Ferry Safety Course & Assessment,Passenger Ferry Safety,NEW,1.0,303.45,2,"Masters and chief officers of passenger ferries plying in and out of Singapore port",true
+PFSC-REF,Passenger Ferry Safety Refresher Course & Assessment,Passenger Ferry Safety,REFRESHER,0.5,237.30,2,"Holders of the Passenger Ferry Safety certificate due for revalidation",true
+PELV,Pilotage Exemption Assessment - Large Vessel (PELV),Pilotage Exemption,NEW,2.0,650.00,2,"Masters of vessels 5000 GT and above applying for pilotage exemption",true
+PELV-REN,Pilotage Exemption Assessment - Large Vessel Renewal,Pilotage Exemption,RENEWAL,1.0,350.00,2,"PELV holders renewing their pilotage exemption",true
+PESV,Pilotage Exemption Assessment - Small Vessel (PESV),Pilotage Exemption,NEW,1.5,480.00,2,"Masters of vessels between 300 GT and 5000 GT applying for pilotage exemption",true
+PESV-REF,Pilotage Exemption Assessment - Small Vessel Refresher,Pilotage Exemption,REFRESHER,1.0,300.00,2,"PESV holders renewing their pilotage exemption",true
+BSC,Bunker Surveying Course,Bunker Surveying,NEW,5.0,1200.00,0,"Bunker surveyors working in the Port of Singapore",true

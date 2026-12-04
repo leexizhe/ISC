@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body style="margin:0;background:#e9edf2;font-family:Arial,Helvetica,sans-serif;color:#1d2733;">
+<div style="max-width:640px;margin:24px auto;background:#ffffff;border-radius:6px;overflow:hidden;">
+  <div th:replace="~{mail/fragments :: header}"></div>
+  <div style="padding:24px 28px;font-size:14px;line-height:1.6;">
+    <p>Dear <strong th:text="${recipientName}">Name</strong>,</p>
+    <p th:if="${!absent}">Thank you for attending the <strong th:text="${courseName}">Course</strong> on
+      <span th:text="${examDate}">Date</span>. We regret to inform you that you did not meet the passing requirements
+      for this assessment.</p>
+    <p th:if="${absent}">Our records show that you were absent from the <strong th:text="${courseName}">Course</strong>
+      scheduled on <span th:text="${examDate}">Date</span>.</p>
+    <p th:if="${assessorRemarks != null}"><strong>Assessor's remarks:</strong> <span th:text="${assessorRemarks}">-</span></p>
+    <p><strong>Next step:</strong> please come down to the ISC Registration Counter to register for the next available
+      exam session. Kindly bring your original <span th:text="${idDocument}">NRIC</span> and Certificate of Competency.
+    </p>
+    <p>Counter hours: <span th:text="${centre.counterHours}">hours</span></p>
+    <p>We wish you all the best for your next attempt.</p>
+    <p>Regards,<br>ISC Registration Counter</p>
+  </div>
+  <div th:replace="~{mail/fragments :: footer}"></div>
+</div>
+</body>
+</html>

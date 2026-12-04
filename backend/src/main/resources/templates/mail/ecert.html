@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body style="margin:0;background:#e9edf2;font-family:Arial,Helvetica,sans-serif;color:#1d2733;">
+<div style="max-width:640px;margin:24px auto;background:#ffffff;border-radius:6px;overflow:hidden;">
+  <div th:replace="~{mail/fragments :: header}"></div>
+  <div style="padding:24px 28px;font-size:14px;line-height:1.6;">
+    <p>Dear <strong th:text="${recipientName}">Name</strong>,</p>
+    <p>Congratulations! You have <strong style="color:#1f7a3f;">passed</strong> the
+      <strong th:text="${courseName}">Course</strong>.</p>
+    <p>Your e-certificate is attached to this email as a PDF.</p>
+    <table style="border-collapse:collapse;font-size:14px;margin:12px 0;">
+      <tr><td style="padding:4px 12px 4px 0;color:#5b6573;">Certificate No.</td><td><strong th:text="${certNo}">ISC-</strong></td></tr>
+      <tr><td style="padding:4px 12px 4px 0;color:#5b6573;">Date of issue</td><td th:text="${issueDate}">Date</td></tr>
+      <tr th:if="${expiryDate != null}"><td style="padding:4px 12px 4px 0;color:#5b6573;">Valid until</td>
+        <td th:text="${expiryDate}">Date</td></tr>
+    </table>
+    <p th:if="${expiryDate != null}">Please register for the refresher / renewal course before the certificate
+      expires to keep it valid.</p>
+    <p>Please keep this certificate for your records and present it to your employer or the relevant authority when
+      required.</p>
+    <p>Regards,<br>ISC Registration Counter</p>
+  </div>
+  <div th:replace="~{mail/fragments :: footer}"></div>
+</div>
+</body>
+</html>

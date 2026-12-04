@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<div th:fragment="header" style="background:#0b2a4a;padding:20px 28px;color:#ffffff;">
+  <div style="font-size:12px;letter-spacing:2px;color:#c9a65a;">SINGAPORE &middot; PORT &amp; MARINE TRAINING</div>
+  <div style="font-size:20px;font-weight:bold;margin-top:4px;" th:text="${centre.name}">Integrated Simulation Centre (ISC)</div>
+</div>
+
+<div th:fragment="footer" style="padding:18px 28px;background:#f3f5f8;color:#5b6573;font-size:12px;line-height:1.6;">
+  <strong>ISC Registration Counter</strong><br>
+  <span th:text="${centre.address}">500 Dover Road</span><br>
+  Counter hours: <span th:text="${centre.counterHours}">Mon-Fri</span><br>
+  Tel: <span th:text="${centre.counterPhone}">+65</span> &middot;
+  Email: <span th:text="${centre.counterEmail}">isc</span><br>
+  <em>This is an automated message. Please do not reply directly to this email.</em>
+</div>
+
+</body>
+</html>
