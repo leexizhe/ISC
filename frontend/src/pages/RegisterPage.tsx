@@ -20,14 +20,14 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { IconCircleCheck, IconSearch } from '@tabler/icons-react'
 import dayjs from 'dayjs'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import { api, ApiError } from '../api/client'
 import { courseOptions, useCourses } from '../api/queries'
 import type { Participant, Registration } from '../api/types'
 import { isValidFin, isValidNric } from '../lib/singaporeId'
-import { fmtDays, fmtMoney, fmtValidity, notifyError, toIso } from '../lib/format'
+import { fmtDays, fmtMoney, fmtValidity, notifyError } from '../lib/format'
 
 const NATIONALITIES = [
   'Bangladesh',
@@ -64,7 +64,7 @@ const schema = z
   .object({
     residency: z.enum(['LOCAL', 'FOREIGNER']),
     fullName: z.string().trim().min(2, 'Full name is required'),
-    dateOfBirth: z.date({ required_error: 'Date of birth is required' }),
+    dateOfBirth: z.iso.date({ error: 'Date of birth is required' }),
     email: z.string().trim().email('Enter a valid email'),
     mobile: z
       .string()
@@ -77,9 +77,9 @@ const schema = z
     citizenship: z.enum(['SINGAPORE_CITIZEN', 'PERMANENT_RESIDENT']).nullable().optional(),
     passportNo: z.string().optional(),
     nationality: z.string().nullable().optional(),
-    passportExpiry: z.date().nullable().optional(),
+    passportExpiry: z.iso.date().nullable().optional(),
     fin: z.string().optional(),
-    courseId: z.string({ required_error: 'Select a course' }).min(1, 'Select a course'),
+    courseId: z.string({ error: 'Select a course' }).min(1, 'Select a course'),
     remarks: z.string().max(500).optional(),
   })
   .superRefine((v, ctx) => {
@@ -103,7 +103,7 @@ type FormValues = z.infer<typeof schema>
 const EMPTY: FormValues = {
   residency: 'LOCAL',
   fullName: '',
-  dateOfBirth: undefined as unknown as Date,
+  dateOfBirth: '',
   email: '',
   mobile: '',
   company: '',
@@ -127,12 +127,12 @@ export function RegisterPage() {
   const [lookupId, setLookupId] = useState('')
   const [lookupMsg, setLookupMsg] = useState<string | null>(null)
 
-  const { control, register, handleSubmit, watch, reset, setError, formState } = useForm<FormValues>({
+  const { control, register, handleSubmit, reset, setError, formState } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: EMPTY,
   })
-  const residency = watch('residency')
-  const courseId = watch('courseId')
+  const residency = useWatch({ control, name: 'residency' })
+  const courseId = useWatch({ control, name: 'courseId' })
   const course = courses?.find((c) => String(c.id) === courseId)
   const err = (k: keyof FormValues) => formState.errors[k]?.message as string | undefined
 
@@ -158,7 +158,7 @@ export function RegisterPage() {
         ...EMPTY,
         residency: p.residency,
         fullName: p.fullName,
-        dateOfBirth: dayjs(p.dateOfBirth).toDate(),
+        dateOfBirth: p.dateOfBirth,
         email: p.email,
         mobile: p.mobile,
         company: p.company ?? '',
@@ -168,7 +168,7 @@ export function RegisterPage() {
         citizenship: p.citizenship ?? null,
         passportNo: p.passportNo ?? '',
         nationality: p.residency === 'FOREIGNER' ? titleCase(p.nationality) : null,
-        passportExpiry: p.passportExpiry ? dayjs(p.passportExpiry).toDate() : null,
+        passportExpiry: p.passportExpiry ?? null,
         fin: p.fin ?? '',
       })
     },
@@ -185,7 +185,7 @@ export function RegisterPage() {
           participant: {
             residency: v.residency,
             fullName: v.fullName,
-            dateOfBirth: toIso(v.dateOfBirth),
+            dateOfBirth: v.dateOfBirth,
             email: v.email,
             mobile: v.mobile,
             company: v.company,
@@ -199,7 +199,7 @@ export function RegisterPage() {
               : {
                   passportNo: v.passportNo?.trim().toUpperCase(),
                   nationality: v.nationality,
-                  passportExpiry: toIso(v.passportExpiry),
+                  passportExpiry: v.passportExpiry ?? undefined,
                   fin: v.fin?.trim().toUpperCase() || undefined,
                 }),
           },
@@ -318,7 +318,7 @@ export function RegisterPage() {
                             label: 'Singapore PR',
                           },
                         ]}
-                        value={field.value ?? null}
+                        value={field.value || null}
                         onChange={field.onChange}
                         error={err('citizenship')}
                       />
@@ -362,7 +362,7 @@ export function RegisterPage() {
                         withAsterisk
                         valueFormat="D MMM YYYY"
                         minDate={new Date()}
-                        value={field.value ?? null}
+                        value={field.value || null}
                         onChange={field.onChange}
                         error={err('passportExpiry')}
                       />
@@ -401,7 +401,7 @@ export function RegisterPage() {
                       valueFormat="D MMM YYYY"
                       maxDate={new Date()}
                       defaultLevel="decade"
-                      value={field.value ?? null}
+                      value={field.value || null}
                       onChange={field.onChange}
                       error={err('dateOfBirth')}
                     />

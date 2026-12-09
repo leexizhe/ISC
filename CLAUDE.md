@@ -6,64 +6,37 @@ ISC registration counter: a single-role web app for the counter officer at the I
 register a walk-in candidate → group pending candidates into an exam session → email participants and coordinator →
 key in results → release (PASS issues a PDF e-certificate; FAIL / ABSENT emails a re-register invite).
 
-- `backend/`: Spring Boot 4.2, Java 25, MySQL 8.4, Liquibase, package `sg.isc.registration`.
-- `frontend/`: React 18, Vite, TypeScript, Mantine 7, TanStack Query, react-hook-form + zod.
-- `docker-compose.yml`: MySQL (3306, `TZ=Asia/Singapore`) and Mailpit (SMTP 1025, inbox UI http://localhost:8025).
+- `backend/`: Spring Boot 4.2, Java 21, MySQL 8.4, Liquibase, package `sg.isc.registration`.
+- `frontend/`: React 19, Vite 7, TypeScript 6, Mantine 9, TanStack Query, react-hook-form + Zod 4.
+- `docker-compose.yml`: MySQL (host port 6001, `TZ=Asia/Singapore`) and Mailpit (SMTP 6002, inbox UI
+  http://localhost:6003).
 
 ## Commands
 
-Maven is not on PATH in this environment; call it through `MAVEN_HOME`. Run backend commands from `backend/`.
+Run backend commands from `backend/` with `mvn` (Maven 3.9+, JDK 21) and frontend commands from `frontend/`. The Vite
+dev server (:6004) proxies `/api` to the backend (:6005), so the session cookie stays same-origin.
+
+- `mvn verify` runs the Spotless check, unit tests (`*Test`) and integration tests (`*IT`). The ITs start a
+  Testcontainers MySQL, so Docker must be running. Run `mvn spotless:apply` first to fix formatting.
+- Start the backend with `"-Dspring-boot.run.profiles=local"`. That profile reads the committed `application-local.yml`,
+  which holds only dev values (login `counter` / `isc12345`); real secrets come from `ISC_*` environment variables.
+- To reset the database to fresh mock data, stop the backend, then run `docker compose down -v` and
+  `docker compose up -d --wait`. Liquibase context `mock` loads demo data into an empty database only; ITs use `test`.
+- Windows Application Control blocks native bundler binaries here, so `package.json` overrides `rollup` with
+  `@rollup/wasm-node` and Vite stays on 7 (Vite 8 bundles with Rolldown). TypeScript stays on 6 and ESLint on 9 until
+  `typescript-eslint` and `eslint-plugin-react-hooks` support the next major versions.
+
+One integration test:
 
 ```powershell
-docker compose up -d --wait
+mvn verify "-Dtest=NONE" "-Dsurefire.failIfNoSpecifiedTests=false" "-Dit.test=ExamSessionControllerIT#testRelease_Twice"
 ```
 
-```powershell
-& "$([Environment]::GetEnvironmentVariable('MAVEN_HOME','User'))\bin\mvn.cmd" spring-boot:run "-Dspring-boot.run.profiles=local"
-```
-
-```powershell
-& "$([Environment]::GetEnvironmentVariable('MAVEN_HOME','User'))\bin\mvn.cmd" spotless:apply
-```
-
-```powershell
-& "$([Environment]::GetEnvironmentVariable('MAVEN_HOME','User'))\bin\mvn.cmd" verify
-```
-
-```powershell
-& "$([Environment]::GetEnvironmentVariable('MAVEN_HOME','User'))\bin\mvn.cmd" test "-Dtest=SingaporeIdValidatorTest"
-```
-
-```powershell
-& "$([Environment]::GetEnvironmentVariable('MAVEN_HOME','User'))\bin\mvn.cmd" verify "-Dtest=NONE" "-Dsurefire.failIfNoSpecifiedTests=false" "-Dit.test=ExamSessionControllerIT#testRelease_Twice"
-```
-
-- `verify` = Spotless check + unit tests (`*Test`, Surefire) + integration tests (`*IT`, Failsafe). ITs start a
-  Testcontainers MySQL, so Docker must be running. Format and run the full suite before pushing.
-- The `local` profile reads `backend/src/main/resources/application-local.yml`. It is committed on purpose and holds
-  only dev values matching `docker-compose.yml` (login `counter` / `isc12345`). Real secrets (`ISC_DB_*`,
-  `ISC_ADMIN_*`) come from the environment; `application.yml` has no defaults for them.
-- Reset the database to fresh mock data: stop the backend, `docker compose down -v`, `docker compose up -d --wait`,
-  start again. Liquibase context `mock` (the default) loads demo data into an empty database only; ITs use context
-  `test` and never see it.
-
-Frontend, from `frontend/` (the dev server on :5173 proxies `/api` to :8080, so the session cookie stays same-origin):
-
-```powershell
-npm run dev
-```
-
-```powershell
-npm run lint; npm run build
-```
+Format frontend code only with these flags. There is no `.prettierrc`, so the defaults would reformat everything:
 
 ```powershell
 npx prettier --no-semi --single-quote --print-width 120 --write src
 ```
-
-There is no `.prettierrc`: always pass those Prettier flags, or Prettier reformats everything with its defaults.
-`package.json` overrides `rollup` with `@rollup/wasm-node` because Windows Application Control blocks Rollup's native
-binary; keep that override.
 
 ## Architecture
 
@@ -112,6 +85,10 @@ One package per domain (`auth`, `course`, `participant`, `registration`, `sessio
 - Backend field errors arrive as e.g. `participant.nricValid` (from an `@AssertTrue isNricValid()` rule); forms strip
   the `participant.` prefix and the `Valid` suffix to find the input.
 - `src/lib/singaporeId.ts` mirrors the backend NRIC / FIN checksum; keep the two in step.
+- Dates stay `'YYYY-MM-DD'` strings end to end: Mantine date inputs emit them, form schemas check them with
+  `z.iso.date()`, and the API takes and returns them. Don't convert to `Date` in form state.
+- React Hooks lint (v7, React Compiler rules) rejects `setState` inside `useEffect`. To reset state when data changes,
+  compare against the previous value during render (see `SessionDetailPage`), and read form fields with `useWatch`.
 
 ## Backend conventions
 

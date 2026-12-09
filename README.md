@@ -19,13 +19,13 @@ Every email is logged and can be resent from the Email Log or the session page.
 
 | Part     | Tech                                                                                       |
 |----------|--------------------------------------------------------------------------------------------|
-| Backend  | Java 25, Spring Boot 4.2, Spring Data JPA (Hibernate 7), Spring Security, Liquibase, MySQL |
+| Backend  | Java 21, Spring Boot 4.2, Spring Data JPA (Hibernate 7), Spring Security, Liquibase, MySQL |
 | Mail     | Spring Mail + Thymeleaf templates, OpenPDF for the e-certificate; Mailpit in development    |
-| Frontend | React 18, Vite 6, TypeScript, Mantine 7, TanStack Query, react-hook-form + zod              |
+| Frontend | React 19, Vite 7, TypeScript 6, Mantine 9, TanStack Query, react-hook-form + Zod 4         |
 
 ## Running locally
 
-Prerequisites: JDK 25, Maven 3.9+, Node 20+, Docker.
+Prerequisites: JDK 21, Maven 3.9+, Node 20+, Docker.
 
 ```powershell
 docker compose up -d
@@ -43,11 +43,9 @@ cd backend; mvn spring-boot:run "-Dspring-boot.run.profiles=local"
 cd frontend; npm install; npm run dev
 ```
 
-- App: http://localhost:5173 (the Vite dev server proxies `/api` to the backend on :8080; the API is under `/api/v1`)
-- Mailpit inbox (all outgoing mail in dev): http://localhost:8025
+- App: http://localhost:6004 (the Vite dev server proxies `/api` to the backend on :6005; the API is under `/api/v1`)
+- Mailpit inbox (all outgoing mail in dev): http://localhost:6003
 - Login: `counter` / `isc12345` (from `application-local.yml`). The account is created on the first start only.
-
-If `mvn` is not on your PATH, use `backend\mvnw.cmd` instead.
 
 ### Mock data and resetting the database
 
@@ -94,8 +92,8 @@ Optional overrides:
 
 | Variable                                                  | Default                                    |
 |-----------------------------------------------------------|--------------------------------------------|
-| `ISC_DB_URL`                                              | `jdbc:mysql://localhost:3306/isc?connectionTimeZone=UTC` |
-| `ISC_MAIL_HOST`, `ISC_MAIL_PORT`                          | `localhost`, `1025` (Mailpit)              |
+| `ISC_DB_URL`                                              | `jdbc:mysql://localhost:6001/isc?connectionTimeZone=UTC` |
+| `ISC_MAIL_HOST`, `ISC_MAIL_PORT`                          | `localhost`, `6002` (Mailpit)              |
 | `ISC_MAIL_USER`, `ISC_MAIL_PASSWORD`, `ISC_MAIL_AUTH`, `ISC_MAIL_STARTTLS` | empty, empty, `false`, `false` |
 | `ISC_MAIL_FROM`                                           | `isc-registration@isc.local`               |
 | `ISC_COUNTER_PHONE`, `ISC_COUNTER_EMAIL`                  | placeholders shown in email footers        |
@@ -132,4 +130,4 @@ release with e-certs, and real concurrent requests (duplicate registrations, two
   the app.
 - **Rollup on Windows**: `frontend/package.json` overrides `rollup` with `@rollup/wasm-node` (the official WebAssembly
   build). This machine's Windows Application Control policy blocks Rollup's native `.node` binary, which `vite build`
-  would otherwise load.
+  would otherwise load. The policy also blocks Rolldown, the bundler in Vite 8, so the frontend stays on Vite 7.

@@ -8,7 +8,7 @@ spring:
       enabled: true
   datasource:
     # Timestamps are stored as UTC; see hibernate.jdbc.time_zone below.
-    url: ${ISC_DB_URL:jdbc:mysql://localhost:3306/isc?connectionTimeZone=UTC}
+    url: ${ISC_DB_URL:jdbc:mysql://localhost:6001/isc?connectionTimeZone=UTC}
     username: ${ISC_DB_USER}
     password: ${ISC_DB_PASSWORD}
   jpa:
@@ -28,7 +28,7 @@ spring:
     drop-first: ${ISC_DB_RESET:false}
   mail:
     host: ${ISC_MAIL_HOST:localhost}
-    port: ${ISC_MAIL_PORT:1025}
+    port: ${ISC_MAIL_PORT:6002}
     username: ${ISC_MAIL_USER:}
     password: ${ISC_MAIL_PASSWORD:}
     properties:
@@ -39,7 +39,7 @@ spring:
             enable: ${ISC_MAIL_STARTTLS:false}
 
 server:
-  port: ${ISC_PORT:8080}
+  port: ${ISC_PORT:6005}
   servlet:
     session:
       timeout: 8h

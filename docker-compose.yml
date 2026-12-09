@@ -9,7 +9,7 @@ services:
       MYSQL_ROOT_PASSWORD: root
       TZ: Asia/Singapore
     ports:
-      - "3306:3306"
+      - "6001:3306"
     volumes:
       - isc-mysql-data:/var/lib/mysql
     healthcheck:
@@ -22,8 +22,8 @@ services:
     image: axllent/mailpit:latest
     container_name: isc-mailpit
     ports:
-      - "1025:1025"   # SMTP
-      - "8025:8025"   # Web UI
+      - "6002:1025"   # SMTP
+      - "6003:8025"   # Web UI
     environment:
       TZ: Asia/Singapore
 

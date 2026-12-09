@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   Autocomplete,
   Button,
@@ -13,7 +13,6 @@ import {
 } from '@mantine/core'
 import { DateInput, TimeInput } from '@mantine/dates'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import dayjs from 'dayjs'
 import { useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { api } from '../api/client'
@@ -39,7 +38,7 @@ interface Props {
 export function GroupSessionDrawer({ opened, onClose, course, registrationIds }: Props) {
   const navigate = useNavigate()
   const [mode, setMode] = useState<'new' | 'existing'>('new')
-  const [examDate, setExamDate] = useState<Date | null>(null)
+  const [examDate, setExamDate] = useState<string | null>(null)
   const [startTime, setStartTime] = useState('09:00')
   const [venue, setVenue] = useState(ISC_VENUES[0])
   const [coordinatorName, setCoordinatorName] = useState('')
@@ -47,9 +46,12 @@ export function GroupSessionDrawer({ opened, onClose, course, registrationIds }:
   const [capacity, setCapacity] = useState<number>(8)
   const [existingId, setExistingId] = useState<string | null>(null)
 
-  useEffect(() => {
+  // On each open, raise the capacity to fit the selection (state adjusted during render, not in an effect).
+  const [wasOpened, setWasOpened] = useState(opened)
+  if (opened !== wasOpened) {
+    setWasOpened(opened)
     if (opened) setCapacity((c) => Math.max(c, registrationIds.length))
-  }, [opened, registrationIds.length])
+  }
 
   const { data: openSessions } = useQuery({
     queryKey: ['sessions', 'open', course?.id],
@@ -72,7 +74,7 @@ export function GroupSessionDrawer({ opened, onClose, course, registrationIds }:
           courseId: course!.id,
           registrationIds,
           session: {
-            examDate: dayjs(examDate).format('YYYY-MM-DD'),
+            examDate,
             startTime,
             venue,
             coordinatorName,
@@ -96,7 +98,7 @@ export function GroupSessionDrawer({ opened, onClose, course, registrationIds }:
   })
 
   const newValid =
-    examDate && startTime && venue && coordinatorName.trim() && z.string().email().safeParse(coordinatorEmail).success
+    examDate && startTime && venue && coordinatorName.trim() && z.email().safeParse(coordinatorEmail).success
 
   return (
     <Drawer opened={opened} onClose={onClose} position="right" size="md" title={<b>Group into exam session</b>}>

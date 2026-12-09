@@ -10,8 +10,6 @@ export const fmtDays = (n: number) => (n === 0.5 ? '½ day' : `${n} day${n === 1
 export const fmtValidity = (years: number) => (years ? `${years} years` : 'No expiry')
 
 /** Date → ISO date string (YYYY-MM-DD) as the API expects. */
-export const toIso = (d: Date | null | undefined) => (d ? dayjs(d).format('YYYY-MM-DD') : undefined)
-
 export function notifyError(err: unknown) {
   notifications.show({
     color: 'red',

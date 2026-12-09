@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   ActionIcon,
   Alert,
@@ -48,15 +48,14 @@ export function SessionDetailPage() {
     refetchInterval: () => (Date.now() < pollUntil ? 2_000 : false),
   })
 
-  useEffect(() => {
-    if (data) {
-      setDraft(
-        Object.fromEntries(
-          data.registrations.map((r) => [r.id, { result: r.result, remarks: r.assessorRemarks ?? '' }]),
-        ),
-      )
-    }
-  }, [data])
+  // Reset the draft whenever fresh session data arrives (state adjusted during render, not in an effect).
+  const [draftSource, setDraftSource] = useState<SessionDetail>()
+  if (data && data !== draftSource) {
+    setDraftSource(data)
+    setDraft(
+      Object.fromEntries(data.registrations.map((r) => [r.id, { result: r.result, remarks: r.assessorRemarks ?? '' }])),
+    )
+  }
 
   // Every other query is invalidated globally after each mutation (see main.tsx).
   const refresh = (d: SessionDetail) => {

@@ -15,9 +15,9 @@
     <description>ISC registration counter backend</description>
 
     <properties>
-        <java.version>25</java.version>
+        <java.version>21</java.version>
         <openpdf.version>3.0.7</openpdf.version>
-        <spotless.version>3.4.0</spotless.version>
+        <spotless.version>3.12.0</spotless.version>
     </properties>
 
     <dependencies>
