@@ -1,59 +1,81 @@
 package sg.isc.registration.session;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.util.Collection;
+import java.time.LocalTime;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.stream.Collectors;
-import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ExamSessionRepository extends JpaRepository<ExamSession, Long> {
 
-    /** {@code openOnly} excludes sessions whose results are released. */
-    @EntityGraph(attributePaths = "course")
+    // openOnly = true excludes sessions whose results are released.
     @Query("""
-            select s from ExamSession s
-            where (:status is null or s.status = :status)
-              and (:courseId is null or s.course.id = :courseId)
-              and (:openOnly = false
-                   or s.status <> sg.isc.registration.session.ExamSession.Status.RESULTS_RELEASED)
-            order by s.examDate desc, s.startTime desc
+            SELECT s FROM ExamSession s
+            WHERE (:status IS NULL OR s.status = :status)
+              AND (:courseId IS NULL OR s.courseId = :courseId)
+              AND (:openOnly = FALSE OR s.status <> :released)
             """)
-    List<ExamSession> search(
+    Page<ExamSession> search(
             @Param("status") ExamSession.Status status,
             @Param("courseId") Long courseId,
-            @Param("openOnly") boolean openOnly);
+            @Param("openOnly") boolean openOnly,
+            @Param("released") ExamSession.Status released,
+            Pageable pageable);
 
-    @EntityGraph(attributePaths = "course")
-    @Query("select s from ExamSession s where s.id = :id")
-    Optional<ExamSession> findWithCourse(@Param("id") Long id);
-
-    @EntityGraph(attributePaths = "course")
     List<ExamSession> findTop8ByExamDateGreaterThanEqualAndStatusNotOrderByExamDateAscStartTimeAsc(
             LocalDate from, ExamSession.Status status);
 
-    interface SessionCount {
-        Long getSessionId();
-
-        long getCount();
-    }
-
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
-            select r.examSession.id as sessionId, count(r) as count from Registration r
-            where r.examSession.id in :ids group by r.examSession.id
+            UPDATE ExamSession s SET s.version = s.version + 1
+            WHERE s.id = :id AND s.version = :version AND s.status <> :released
             """)
-    List<SessionCount> countRegistrations(@Param("ids") Collection<Long> sessionIds);
+    int claim(@Param("id") Long id, @Param("version") Integer version, @Param("released") ExamSession.Status released);
 
-    /** Number of registrations in each of the given sessions; sessions with none are absent from the map. */
-    default Map<Long, Long> registrationCounts(Collection<Long> sessionIds) {
-        if (sessionIds.isEmpty()) {
-            return Map.of();
-        }
-        return countRegistrations(sessionIds).stream()
-                .collect(Collectors.toMap(SessionCount::getSessionId, SessionCount::getCount));
-    }
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE ExamSession s
+            SET s.examDate = :examDate, s.startTime = :startTime, s.venue = :venue,
+                s.coordinatorName = :coordinatorName, s.coordinatorEmail = :coordinatorEmail,
+                s.capacity = :capacity, s.version = s.version + 1
+            WHERE s.id = :id AND s.version = :version AND s.status <> :released
+            """)
+    int updateFields(
+            @Param("id") Long id,
+            @Param("version") Integer version,
+            @Param("released") ExamSession.Status released,
+            @Param("examDate") LocalDate examDate,
+            @Param("startTime") LocalTime startTime,
+            @Param("venue") String venue,
+            @Param("coordinatorName") String coordinatorName,
+            @Param("coordinatorEmail") String coordinatorEmail,
+            @Param("capacity") Integer capacity);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE ExamSession s SET s.status = :toStatus, s.notifiedAt = :at, s.version = s.version + 1
+            WHERE s.id = :id AND s.version = :version AND s.status <> :released
+            """)
+    int markNotified(
+            @Param("id") Long id,
+            @Param("version") Integer version,
+            @Param("released") ExamSession.Status released,
+            @Param("toStatus") ExamSession.Status toStatus,
+            @Param("at") Instant at);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE ExamSession s SET s.status = :released, s.resultsReleasedAt = :at, s.version = s.version + 1
+            WHERE s.id = :id AND s.version = :version AND s.status <> :released
+            """)
+    int markReleased(
+            @Param("id") Long id,
+            @Param("version") Integer version,
+            @Param("released") ExamSession.Status released,
+            @Param("at") Instant at);
 }

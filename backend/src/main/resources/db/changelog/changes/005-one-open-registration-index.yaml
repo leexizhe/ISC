@@ -1,0 +1,17 @@
+databaseChangeLog:
+  # At most one open (PENDING or SCHEDULED) registration per participant and course, enforced by the database so two
+  # concurrent registrations cannot both pass the service check. Closed registrations index as NULL, which a unique
+  # index ignores. MySQL 8.0.13+ functional key parts.
+  - changeSet:
+      id: 005-one-open-registration-index
+      author: isc
+      dbms: mysql
+      changes:
+        - sql:
+            sql: >
+              CREATE UNIQUE INDEX uk_registration_one_open ON registration (
+                (CASE WHEN status IN ('PENDING', 'SCHEDULED') THEN participant_id END),
+                (CASE WHEN status IN ('PENDING', 'SCHEDULED') THEN course_id END));
+      rollback:
+        - sql:
+            sql: DROP INDEX uk_registration_one_open ON registration;

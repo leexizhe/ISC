@@ -1,0 +1,11 @@
+# Local development settings, active with the "local" profile. Committed on purpose: these are dev-only values that
+# match docker-compose.yml. Never put a real credential here; real deployments set the ISC_* environment variables.
+spring:
+  datasource:
+    username: isc
+    password: isc
+
+isc:
+  admin:
+    username: counter
+    password: isc12345

@@ -1,10 +1,16 @@
+/** Every endpoint is versioned under this prefix. */
+export const API_BASE = '/api/v1'
+
 export class ApiError extends Error {
   readonly status: number
+  /** The errorCode property of the RFC 9457 problem response, e.g. DUPLICATE_OPEN_REGISTRATION. */
+  readonly errorCode: string | undefined
   readonly fieldErrors: Record<string, string>
 
-  constructor(status: number, message: string, fieldErrors: Record<string, string> = {}) {
+  constructor(status: number, message: string, errorCode?: string, fieldErrors: Record<string, string> = {}) {
     super(message)
     this.status = status
+    this.errorCode = errorCode
     this.fieldErrors = fieldErrors
   }
 }
@@ -31,7 +37,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   const token = method === 'GET' || method === 'HEAD' ? undefined : csrfToken()
   if (token) headers.set('X-XSRF-TOKEN', token)
 
-  const res = await fetch('/api' + path, {
+  const res = await fetch(API_BASE + path, {
     ...init,
     method,
     headers,
@@ -42,15 +48,17 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   if (res.status === 401) onUnauthorized?.()
   if (!res.ok) {
     let message = `Request failed (${res.status})`
+    let errorCode: string | undefined
     let fieldErrors: Record<string, string> = {}
     try {
       const body = await res.json()
-      message = body.detail ?? body.message ?? message
+      message = body.detail ?? message
+      errorCode = body.errorCode
       fieldErrors = body.fieldErrors ?? {}
     } catch {
       // Non-JSON error body; keep the generic message.
     }
-    throw new ApiError(res.status, message, fieldErrors)
+    throw new ApiError(res.status, message, errorCode, fieldErrors)
   }
   if (res.status === 204) return undefined as T
   const text = await res.text()

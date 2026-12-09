@@ -1,10 +1,13 @@
 package sg.isc.registration.session;
 
+import static sg.isc.registration.common.ApiPaths.API_V1;
+
 import jakarta.validation.Valid;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -13,69 +16,67 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import sg.isc.registration.session.ExamSessionDtos.AddRegistrationsRequest;
-import sg.isc.registration.session.ExamSessionDtos.CreateSessionRequest;
-import sg.isc.registration.session.ExamSessionDtos.RecordResultsRequest;
-import sg.isc.registration.session.ExamSessionDtos.SessionDetail;
-import sg.isc.registration.session.ExamSessionDtos.SessionDto;
-import sg.isc.registration.session.ExamSessionDtos.SessionFields;
+import sg.isc.registration.common.PageQuery;
+import sg.isc.registration.common.PageResponse;
 
 @RestController
-@RequestMapping("/api/sessions")
+@RequestMapping(API_V1 + "/sessions")
+@RequiredArgsConstructor
 public class ExamSessionController {
 
-    private final ExamSessionService service;
-
-    public ExamSessionController(ExamSessionService service) {
-        this.service = service;
-    }
+    private final ExamSessionService examSessionService;
 
     @GetMapping
-    public List<SessionDto> list(
+    public PageResponse<ExamSessionResponse> list(
             @RequestParam(required = false) ExamSession.Status status,
             @RequestParam(required = false) Long courseId,
-            @RequestParam(defaultValue = "false") boolean openOnly) {
-        return service.list(status, courseId, openOnly);
+            @RequestParam(defaultValue = "false") boolean openOnly,
+            @Valid @ModelAttribute PageQuery pageQuery) {
+        return examSessionService.list(status, courseId, openOnly, pageQuery);
     }
 
-    @GetMapping("/{id}")
-    public SessionDetail detail(@PathVariable Long id) {
-        return service.detail(id);
+    @GetMapping("/{examSessionId}")
+    public ExamSessionDetailResponse detail(@PathVariable Long examSessionId) {
+        return examSessionService.detail(examSessionId);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public SessionDetail create(@Valid @RequestBody CreateSessionRequest req) {
-        return service.create(req);
+    public ExamSessionDetailResponse create(@Valid @RequestBody ExamSessionCreateRequest request) {
+        return examSessionService.create(request);
     }
 
-    @PutMapping("/{id}")
-    public SessionDetail update(@PathVariable Long id, @Valid @RequestBody SessionFields req) {
-        return service.update(id, req);
+    @PutMapping("/{examSessionId}")
+    public ExamSessionDetailResponse update(
+            @PathVariable Long examSessionId, @Valid @RequestBody ExamSessionFieldsRequest request) {
+        return examSessionService.update(examSessionId, request);
     }
 
-    @PostMapping("/{id}/registrations")
-    public SessionDetail addRegistrations(@PathVariable Long id, @Valid @RequestBody AddRegistrationsRequest req) {
-        return service.addRegistrations(id, req.registrationIds());
+    @PostMapping("/{examSessionId}/registrations")
+    public ExamSessionDetailResponse addRegistrations(
+            @PathVariable Long examSessionId, @Valid @RequestBody ExamSessionRegistrationsRequest request) {
+        return examSessionService.addRegistrations(examSessionId, request.registrationIds());
     }
 
-    @DeleteMapping("/{id}/registrations/{registrationId}")
-    public SessionDetail removeRegistration(@PathVariable Long id, @PathVariable Long registrationId) {
-        return service.removeRegistration(id, registrationId);
+    @DeleteMapping("/{examSessionId}/registrations/{registrationId}")
+    public ExamSessionDetailResponse removeRegistration(
+            @PathVariable Long examSessionId, @PathVariable Long registrationId) {
+        return examSessionService.removeRegistration(examSessionId, registrationId);
     }
 
-    @PostMapping("/{id}/notify")
-    public SessionDetail notifyParticipants(@PathVariable Long id) {
-        return service.notifyParticipants(id);
+    @PostMapping("/{examSessionId}/notify")
+    public ExamSessionDetailResponse notifyParticipants(@PathVariable Long examSessionId) {
+        return examSessionService.notifyParticipants(examSessionId);
     }
 
-    @PutMapping("/{id}/results")
-    public SessionDetail recordResults(@PathVariable Long id, @Valid @RequestBody RecordResultsRequest req) {
-        return service.recordResults(id, req.results());
+    @PutMapping("/{examSessionId}/results")
+    public ExamSessionDetailResponse recordResults(
+            @PathVariable Long examSessionId, @Valid @RequestBody ExamSessionResultsRequest request) {
+        return examSessionService.recordResults(examSessionId, request.results());
     }
 
-    @PostMapping("/{id}/release")
-    public SessionDetail release(@PathVariable Long id) {
-        return service.release(id);
+    @PostMapping("/{examSessionId}/release")
+    public ExamSessionDetailResponse release(@PathVariable Long examSessionId) {
+        return examSessionService.release(examSessionId);
     }
 }

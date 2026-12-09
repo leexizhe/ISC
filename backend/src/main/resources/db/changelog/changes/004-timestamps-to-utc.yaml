@@ -1,0 +1,28 @@
+databaseChangeLog:
+  # Timestamps used to be stored as Singapore wall-clock time; the app now writes Instants as UTC
+  # (hibernate.jdbc.time_zone=UTC). Shift what is already stored. Singapore has no daylight saving, so a fixed +08:00
+  # offset is exact. On a fresh database this converts the mock data, which 003 wrote with NOW() in Singapore time.
+  # That assumes the MySQL server runs in Singapore time (docker-compose sets TZ=Asia/Singapore). On a server in another
+  # zone, 003 writes the mock timestamps in that zone and they end up off by the difference. This file is applied and
+  # must not change, so run MySQL with TZ=Asia/Singapore whenever the mock context is used.
+  - changeSet:
+      id: 004-timestamps-to-utc
+      author: isc
+      dbms: mysql
+      changes:
+        - sql:
+            sql: >
+              UPDATE participant
+              SET created_at = CONVERT_TZ(created_at, '+08:00', '+00:00'),
+                  updated_at = CONVERT_TZ(updated_at, '+08:00', '+00:00');
+              UPDATE exam_session
+              SET notified_at = CONVERT_TZ(notified_at, '+08:00', '+00:00'),
+                  results_released_at = CONVERT_TZ(results_released_at, '+08:00', '+00:00'),
+                  created_at = CONVERT_TZ(created_at, '+08:00', '+00:00');
+              UPDATE registration
+              SET registered_at = CONVERT_TZ(registered_at, '+08:00', '+00:00'),
+                  result_recorded_at = CONVERT_TZ(result_recorded_at, '+08:00', '+00:00');
+              UPDATE certificate SET created_at = CONVERT_TZ(created_at, '+08:00', '+00:00');
+              UPDATE email_log
+              SET created_at = CONVERT_TZ(created_at, '+08:00', '+00:00'),
+                  sent_at = CONVERT_TZ(sent_at, '+08:00', '+00:00');

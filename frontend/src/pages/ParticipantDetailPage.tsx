@@ -2,7 +2,7 @@ import { Anchor, Button, Card, Grid, Group, Stack, Table, Text, Title } from '@m
 import { useQuery } from '@tanstack/react-query'
 import { IconArrowBackUp, IconUserPlus } from '@tabler/icons-react'
 import { Link, useParams } from 'react-router-dom'
-import { api } from '../api/client'
+import { api, API_BASE } from '../api/client'
 import { canReregister, isOpen, useReregister } from '../api/queries'
 import type { ParticipantDetail } from '../api/types'
 import { Field } from '../components/Field'
@@ -112,7 +112,7 @@ export function ParticipantDetailPage() {
                   </Table.Td>
                   <Table.Td>
                     {r.certificateId ? (
-                      <Anchor href={`/api/certificates/${r.certificateId}/pdf`} target="_blank" size="sm">
+                      <Anchor href={`${API_BASE}/certificates/${r.certificateId}/pdf`} target="_blank" size="sm">
                         {r.certNo}
                       </Anchor>
                     ) : (

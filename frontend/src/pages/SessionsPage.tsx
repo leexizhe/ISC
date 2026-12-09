@@ -1,18 +1,22 @@
+import { useState } from 'react'
 import { Anchor, Button, Card, Group, SegmentedControl, Stack, Table, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
-import type { ExamSession } from '../api/types'
+import type { ExamSession, Page } from '../api/types'
+import { PageControls } from '../components/PageControls'
 import { StatusBadge } from '../components/StatusBadge'
 import { fmtDate, fmtTime } from '../lib/format'
 
 export function SessionsPage() {
   const [params, setParams] = useSearchParams()
   const status = params.get('status') ?? ''
-  const { data: sessions = [], isLoading } = useQuery({
-    queryKey: ['sessions', status],
-    queryFn: () => api<ExamSession[]>(`/sessions${status ? `?status=${status}` : ''}`),
+  const [page, setPage] = useState(0)
+  const { data: sessionPage, isLoading } = useQuery({
+    queryKey: ['sessions', status, page],
+    queryFn: () => api<Page<ExamSession>>(`/sessions?page=${page}${status ? `&status=${status}` : ''}`),
   })
+  const sessions = sessionPage?.content ?? []
 
   return (
     <Stack>
@@ -26,7 +30,10 @@ export function SessionsPage() {
         <SegmentedControl
           mb="sm"
           value={status}
-          onChange={(v) => setParams(v ? { status: v } : {})}
+          onChange={(v) => {
+            setPage(0)
+            setParams(v ? { status: v } : {})
+          }}
           data={[
             { value: '', label: 'All' },
             { value: 'PLANNED', label: 'Planned' },
@@ -80,6 +87,7 @@ export function SessionsPage() {
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
+        <PageControls page={sessionPage} onChange={setPage} />
         {!isLoading && sessions.length === 0 && (
           <Text c="dimmed" ta="center" py="lg">
             No exam sessions yet. Group pending participants to create one.

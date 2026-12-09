@@ -137,7 +137,12 @@ export function RegisterPage() {
   const err = (k: keyof FormValues) => formState.errors[k]?.message as string | undefined
 
   const lookup = useMutation({
-    mutationFn: (id: string) => api<Participant | undefined>(`/participants/lookup?idNumber=${encodeURIComponent(id)}`),
+    // 404 PARTICIPANT_NOT_FOUND just means a first-time participant.
+    mutationFn: (id: string) =>
+      api<Participant>(`/participants/lookup?idNumber=${encodeURIComponent(id)}`).catch((e: unknown) => {
+        if (e instanceof ApiError && e.errorCode === 'PARTICIPANT_NOT_FOUND') return undefined
+        throw e
+      }),
     onSuccess: (p) => {
       if (!p) {
         setLookupMsg('No existing record — please fill in the particulars for a new participant.')

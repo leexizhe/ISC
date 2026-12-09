@@ -17,7 +17,7 @@ import dayjs from 'dayjs'
 import { useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { api } from '../api/client'
-import type { Course, ExamSession, SessionDetail } from '../api/types'
+import type { Course, ExamSession, Page, SessionDetail } from '../api/types'
 import { fmtDate, fmtTime, notifyError, notifySuccess } from '../lib/format'
 
 const ISC_VENUES = [
@@ -53,7 +53,8 @@ export function GroupSessionDrawer({ opened, onClose, course, registrationIds }:
 
   const { data: openSessions } = useQuery({
     queryKey: ['sessions', 'open', course?.id],
-    queryFn: () => api<ExamSession[]>(`/sessions?courseId=${course!.id}&openOnly=true`),
+    queryFn: () =>
+      api<Page<ExamSession>>(`/sessions?courseId=${course!.id}&openOnly=true&size=200`).then((page) => page.content),
     enabled: opened && !!course,
   })
 

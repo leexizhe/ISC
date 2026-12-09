@@ -5,7 +5,7 @@ public final class MailEvents {
 
     private MailEvents() {}
 
-    public record SessionNotificationRequested(Long sessionId) {}
+    public record SessionNotificationRequested(Long examSessionId) {}
 
-    public record ResultsReleased(Long sessionId) {}
+    public record ResultsReleased(Long examSessionId) {}
 }

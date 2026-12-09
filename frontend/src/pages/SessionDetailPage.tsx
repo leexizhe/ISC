@@ -20,9 +20,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { IconArrowBackUp, IconCertificate, IconDeviceFloppy, IconSend, IconUserMinus } from '@tabler/icons-react'
 import dayjs from 'dayjs'
 import { Link, useParams } from 'react-router-dom'
-import { api } from '../api/client'
+import { api, API_BASE } from '../api/client'
 import { canReregister, useReregister } from '../api/queries'
-import type { EmailLog, ExamResult, SessionDetail } from '../api/types'
+import type { EmailLog, ExamResult, Page, SessionDetail } from '../api/types'
 import { EmailLogTable } from '../components/EmailLogTable'
 import { Field } from '../components/Field'
 import { ResidencyBadge } from '../components/ResidencyBadge'
@@ -44,7 +44,7 @@ export function SessionDetailPage() {
   })
   const { data: emails = [] } = useQuery({
     queryKey: ['emails', 'session', id],
-    queryFn: () => api<EmailLog[]>(`/emails?sessionId=${id}`),
+    queryFn: () => api<Page<EmailLog>>(`/emails?examSessionId=${id}&size=200`).then((page) => page.content),
     refetchInterval: () => (Date.now() < pollUntil ? 2_000 : false),
   })
 
@@ -325,7 +325,7 @@ export function SessionDetailPage() {
                           size="compact-xs"
                           variant="light"
                           component="a"
-                          href={`/api/certificates/${r.certificateId}/pdf`}
+                          href={`${API_BASE}/certificates/${r.certificateId}/pdf`}
                           target="_blank"
                         >
                           {r.certNo}

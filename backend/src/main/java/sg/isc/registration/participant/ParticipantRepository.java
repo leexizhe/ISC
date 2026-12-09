@@ -2,6 +2,7 @@ package sg.isc.registration.participant;
 
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -16,15 +17,13 @@ public interface ParticipantRepository extends JpaRepository<Participant, Long> 
     List<Participant> findByPassportNoIgnoreCase(String passportNo);
 
     @Query("""
-            select p from Participant p
-            where lower(p.fullName) like lower(concat('%', :q, '%'))
-               or upper(p.nric) like upper(concat('%', :q, '%'))
-               or upper(p.passportNo) like upper(concat('%', :q, '%'))
-               or upper(p.fin) like upper(concat('%', :q, '%'))
-               or lower(p.email) like lower(concat('%', :q, '%'))
-            order by p.fullName
+            SELECT p FROM Participant p
+            WHERE (:q IS NULL
+                   OR LOWER(p.fullName) LIKE LOWER(CONCAT('%', :q, '%'))
+                   OR UPPER(p.nric) LIKE UPPER(CONCAT('%', :q, '%'))
+                   OR UPPER(p.passportNo) LIKE UPPER(CONCAT('%', :q, '%'))
+                   OR UPPER(p.fin) LIKE UPPER(CONCAT('%', :q, '%'))
+                   OR LOWER(p.email) LIKE LOWER(CONCAT('%', :q, '%')))
             """)
-    List<Participant> search(@Param("q") String q, Pageable pageable);
-
-    List<Participant> findAllByOrderByUpdatedAtDesc(Pageable pageable);
+    Page<Participant> search(@Param("q") String q, Pageable pageable);
 }

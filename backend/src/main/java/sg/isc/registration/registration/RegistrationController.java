@@ -1,7 +1,10 @@
 package sg.isc.registration.registration;
 
+import static sg.isc.registration.common.ApiPaths.API_V1;
+
 import jakarta.validation.Valid;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -14,36 +17,32 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/registrations")
+@RequestMapping(API_V1 + "/registrations")
+@RequiredArgsConstructor
 public class RegistrationController {
 
-    private final RegistrationService service;
-
-    public RegistrationController(RegistrationService service) {
-        this.service = service;
-    }
+    private final RegistrationService registrationService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public RegistrationDto register(@Valid @RequestBody RegistrationService.RegisterRequest req) {
-        return service.register(req);
+    public RegistrationResponse register(@Valid @RequestBody RegistrationCreateRequest request) {
+        return registrationService.register(request);
     }
 
     @GetMapping
-    public List<RegistrationDto> list(
-            @RequestParam(required = false) Registration.Status status,
-            @RequestParam(required = false) Long courseId) {
-        return service.list(status, courseId);
+    public List<RegistrationResponse> list(
+            @RequestParam(required = false) Registration.Status status, @RequestParam(required = false) Long courseId) {
+        return registrationService.list(status, courseId);
     }
 
-    @PatchMapping("/{id}/cancel")
-    public RegistrationDto cancel(@PathVariable Long id) {
-        return service.cancel(id);
+    @PatchMapping("/{registrationId}/cancel")
+    public RegistrationResponse cancel(@PathVariable Long registrationId) {
+        return registrationService.cancel(registrationId);
     }
 
-    @PostMapping("/{id}/reregister")
+    @PostMapping("/{registrationId}/reregister")
     @ResponseStatus(HttpStatus.CREATED)
-    public RegistrationDto reregister(@PathVariable Long id) {
-        return service.reregister(id);
+    public RegistrationResponse reregister(@PathVariable Long registrationId) {
+        return registrationService.reregister(registrationId);
     }
 }

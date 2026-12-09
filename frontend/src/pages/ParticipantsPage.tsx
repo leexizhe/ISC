@@ -5,16 +5,19 @@ import { useQuery } from '@tanstack/react-query'
 import { IconSearch } from '@tabler/icons-react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
-import type { Participant } from '../api/types'
+import type { Page, Participant } from '../api/types'
+import { PageControls } from '../components/PageControls'
 import { ResidencyBadge } from '../components/ResidencyBadge'
 
 export function ParticipantsPage() {
   const [q, setQ] = useState('')
   const [debounced] = useDebouncedValue(q, 300)
-  const { data = [], isLoading } = useQuery({
-    queryKey: ['participants', debounced],
-    queryFn: () => api<Participant[]>(`/participants?q=${encodeURIComponent(debounced)}`),
+  const [page, setPage] = useState(0)
+  const { data: participantPage, isLoading } = useQuery({
+    queryKey: ['participants', debounced, page],
+    queryFn: () => api<Page<Participant>>(`/participants?page=${page}&q=${encodeURIComponent(debounced)}`),
   })
+  const data = participantPage?.content ?? []
 
   return (
     <Stack>
@@ -25,7 +28,10 @@ export function ParticipantsPage() {
           leftSection={<IconSearch size={16} />}
           placeholder="Search by name, NRIC, passport, FIN or email"
           value={q}
-          onChange={(e) => setQ(e.currentTarget.value)}
+          onChange={(e) => {
+            setPage(0)
+            setQ(e.currentTarget.value)
+          }}
         />
         <Table.ScrollContainer minWidth={700}>
           <Table striped highlightOnHover>
@@ -64,6 +70,7 @@ export function ParticipantsPage() {
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
+        <PageControls page={participantPage} onChange={setPage} />
         {!isLoading && data.length === 0 && (
           <Text c="dimmed" ta="center" py="lg">
             No participants found.

@@ -31,18 +31,21 @@ Prerequisites: JDK 25, Maven 3.9+, Node 20+, Docker.
 docker compose up -d
 ```
 
+Start the backend with the `local` profile, which uses the dev-only settings in
+`backend/src/main/resources/application-local.yml` (in IntelliJ, set **Active profiles** to `local` in the run
+configuration):
+
 ```powershell
-cd backend; mvn spring-boot:run
+cd backend; mvn spring-boot:run "-Dspring-boot.run.profiles=local"
 ```
 
 ```powershell
 cd frontend; npm install; npm run dev
 ```
 
-- App: http://localhost:5173 (the Vite dev server proxies `/api` to the backend on :8080)
+- App: http://localhost:5173 (the Vite dev server proxies `/api` to the backend on :8080; the API is under `/api/v1`)
 - Mailpit inbox (all outgoing mail in dev): http://localhost:8025
-- Default login: `counter` / `isc12345`. Change it with `ISC_ADMIN_USER` / `ISC_ADMIN_PASSWORD` before the first
-  start; the account is created only if it does not exist yet.
+- Login: `counter` / `isc12345` (from `application-local.yml`). The account is created on the first start only.
 
 If `mvn` is not on your PATH, use `backend\mvnw.cmd` instead.
 
@@ -73,15 +76,25 @@ start the backend once with `ISC_DB_RESET=true`, which drops all tables first. U
 will wipe the data.
 
 The mock data only goes into an empty database, so restarting the backend never duplicates it. To run without it, set
-`ISC_LIQUIBASE_CONTEXTS=prod`. Tests never load it.
+`ISC_LIQUIBASE_CONTEXTS=prod`. Tests never load it. Mock timestamps assume MySQL runs in Singapore time
+(`TZ=Asia/Singapore`, as in `docker-compose.yml`); on a server in another zone they come out shifted.
 
 ## Configuration
 
-All settings are in `backend/src/main/resources/application.yml` and can be overridden with environment variables:
+Settings are in `backend/src/main/resources/application.yml`. Secrets have no defaults there: set them as environment
+variables. Locally, the `local` profile supplies dev-only values from `application-local.yml`, which is committed
+and must never hold a real credential.
+
+| Required                                                  | Meaning                                    |
+|-----------------------------------------------------------|--------------------------------------------|
+| `ISC_DB_USER`, `ISC_DB_PASSWORD`                          | MySQL account                              |
+| `ISC_ADMIN_USER`, `ISC_ADMIN_PASSWORD`                    | counter login, created on first start      |
+
+Optional overrides:
 
 | Variable                                                  | Default                                    |
 |-----------------------------------------------------------|--------------------------------------------|
-| `ISC_DB_URL`, `ISC_DB_USER`, `ISC_DB_PASSWORD`            | `jdbc:mysql://localhost:3306/isc`, `isc`, `isc` |
+| `ISC_DB_URL`                                              | `jdbc:mysql://localhost:3306/isc?connectionTimeZone=UTC` |
 | `ISC_MAIL_HOST`, `ISC_MAIL_PORT`                          | `localhost`, `1025` (Mailpit)              |
 | `ISC_MAIL_USER`, `ISC_MAIL_PASSWORD`, `ISC_MAIL_AUTH`, `ISC_MAIL_STARTTLS` | empty, empty, `false`, `false` |
 | `ISC_MAIL_FROM`                                           | `isc-registration@isc.local`               |
@@ -95,15 +108,18 @@ To send real email, point `ISC_MAIL_*` at an SMTP server (for Gmail: `smtp.gmail
 ## Tests
 
 ```powershell
-cd backend; mvn test
+cd backend; mvn verify
 ```
 
 ```powershell
 cd frontend; npm run lint; npm run build
 ```
 
-Backend tests run on an in-memory H2 database in MySQL mode with a mocked mail sender. They cover NRIC/FIN checksums,
-login, and the full register → group → notify → release → e-cert / re-register flow.
+`mvn verify` checks formatting (Spotless, palantir-java-format), runs unit tests (`*Test`, Surefire) and then
+integration tests (`*IT`, Failsafe). Integration tests start a MySQL container with Testcontainers, so Docker must be
+running; only the SMTP sender is mocked. They cover registration, validation and error codes, session grouping,
+release with e-certs, and real concurrent requests (duplicate registrations, two adds racing for the last seat). Run
+`mvn spotless:apply` to fix formatting. Code conventions are in `CLAUDE.md`.
 
 ## Notes
 

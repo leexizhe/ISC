@@ -4,7 +4,15 @@ export type RegistrationStatus = 'PENDING' | 'SCHEDULED' | 'PASSED' | 'FAILED' |
 export type ExamResult = 'PASS' | 'FAIL' | 'ABSENT'
 export type SessionStatus = 'PLANNED' | 'NOTIFIED' | 'RESULTS_RELEASED'
 export type EmailType = 'SESSION_PARTICIPANT' | 'SESSION_COORDINATOR' | 'ECERT' | 'FAIL_REREGISTER'
-export type EmailStatus = 'SENT' | 'FAILED'
+export type EmailStatus = 'PENDING' | 'SENT' | 'FAILED'
+
+/** A page of a paginated list endpoint (page is 0-based). */
+export interface Page<T> {
+  content: T[]
+  page: number
+  size: number
+  totalElements: number
+}
 
 export interface Me {
   username: string

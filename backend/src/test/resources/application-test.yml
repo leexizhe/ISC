@@ -1,0 +1,19 @@
+# Integration tests: the datasource comes from the Testcontainers MySQL (@ServiceConnection). Test-only values below.
+spring:
+  datasource:
+    username: test
+    password: test
+  liquibase:
+    # Schema and course catalogue only; no mock data.
+    contexts: test
+
+isc:
+  admin:
+    username: it-counter
+    password: it-password
+
+management:
+  health:
+    mail:
+      # JavaMailSender is a Mockito mock in ITs, which the SMTP health check cannot probe.
+      enabled: false
