@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { ActionIcon, Box, Button, Group, Modal, Slider, Stack, Text, Tooltip } from '@mantine/core'
-import { IconRotate2, IconRotateClockwise2, IconZoomIn } from '@tabler/icons-react'
+import { IconRotate, IconRotate2, IconZoomIn } from '@tabler/icons-react'
 import Cropper, { type Area } from 'react-easy-crop'
 import { cropPassportPhoto, PASSPORT_ASPECT } from '../lib/passportPhoto'
 import { notifyError } from '../lib/format'
 
 const MIN_ZOOM = 1
 const MAX_ZOOM = 4
-const ROTATE_STEP = 90
+const MAX_ROTATION = 180
+const ROTATION_MARKS = [-90, 0, 90].map((value) => ({ value }))
 
 interface Props {
   /** Object URL of the picked file; mount this modal only while a file is being cropped. */
@@ -16,7 +17,7 @@ interface Props {
   onCropped: (photo: Blob) => void
 }
 
-/** Lets the officer drag and zoom a fixed 35 x 45 mm frame over the picked photo. */
+/** Lets the officer drag, zoom and rotate (any angle) the picked photo under a fixed 35 x 45 mm frame. */
 export function PhotoCropModal({ src, onClose, onCropped }: Props) {
   const [crop, setCrop] = useState({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(MIN_ZOOM)
@@ -54,7 +55,7 @@ export function PhotoCropModal({ src, onClose, onCropped }: Props) {
           />
         </Box>
         <Text size="sm" c="dimmed">
-          Drag to position the face in the frame; pinch or use the slider to zoom.
+          Drag to position the face in the frame; pinch or use the sliders to zoom and straighten it.
         </Text>
         <Group wrap="nowrap">
           <IconZoomIn size={18} />
@@ -68,24 +69,23 @@ export function PhotoCropModal({ src, onClose, onCropped }: Props) {
             label={null}
             thumbLabel="Zoom"
           />
-          <Tooltip label="Rotate left">
-            <ActionIcon
-              variant="default"
-              size="lg"
-              onClick={() => setRotation((r) => r - ROTATE_STEP)}
-              aria-label="Rotate left"
-            >
-              <IconRotate2 size={18} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Rotate right">
-            <ActionIcon
-              variant="default"
-              size="lg"
-              onClick={() => setRotation((r) => r + ROTATE_STEP)}
-              aria-label="Rotate right"
-            >
-              <IconRotateClockwise2 size={18} />
+        </Group>
+        <Group wrap="nowrap">
+          <IconRotate2 size={18} />
+          <Slider
+            flex={1}
+            min={-MAX_ROTATION}
+            max={MAX_ROTATION}
+            step={1}
+            marks={ROTATION_MARKS}
+            value={rotation}
+            onChange={setRotation}
+            label={(value) => `${value}°`}
+            thumbLabel="Rotation"
+          />
+          <Tooltip label="Reset rotation">
+            <ActionIcon variant="default" size="lg" onClick={() => setRotation(0)} aria-label="Reset rotation">
+              <IconRotate size={18} />
             </ActionIcon>
           </Tooltip>
         </Group>
