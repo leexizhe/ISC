@@ -81,6 +81,26 @@ an exam today, upcoming sessions and a pending queue (dates move with the day yo
 - The e2e tests use the installed Microsoft Edge, because this PC blocks the browsers Playwright downloads. On another
   PC: `npx playwright install chromium`, then set `PW_CHANNEL=chromium`.
 
+### Watch the e2e tests live
+
+Run these from `frontend/`. Each one starts the e2e stack and loads fresh demo data first, like `npm run e2e`.
+
+| To | Command |
+|---|---|
+| Pick tests and watch them step by step (best place to start) | `npm run e2e:ui` |
+| Watch every test run in real Edge windows | `npm run e2e -- --headed` |
+| Watch one spec file, e.g. the photo tests | `npm run e2e -- --headed photo` |
+| Pause on every step and click through it yourself | `npm run e2e -- --debug photo` |
+
+- **`e2e:ui`** opens the Playwright window. Click ▶ next to a test (or at the top for all of them). The middle pane
+  shows the page; click any step on the left to see the page as it was at that moment. The eye icon next to a file
+  re-runs its tests whenever you save it.
+- **`--headed`** runs at full speed, so it is quick to watch. Add `--project=desktop` or `--project=mobile` to run one
+  layout only.
+- **`--debug`** opens Edge with the Playwright Inspector: press ▶ (Resume) to run, or Step over to go one action at a
+  time.
+- The word after the flags (`photo` above) picks spec files whose name contains it, from `e2e/specs/`.
+
 ## Ports
 
 | Service | App (dev) | E2E tests |
