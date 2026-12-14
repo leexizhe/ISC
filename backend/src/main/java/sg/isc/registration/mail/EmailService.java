@@ -19,6 +19,7 @@ import jakarta.mail.internet.MimeMessage;
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.Collection;
 import java.util.Map;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
@@ -90,6 +91,24 @@ public class EmailService {
     public void sendSessionNotifications(Long examSessionId) {
         SessionMailData data = sessionMailDataLoader.load(examSessionId);
         data.roster().forEach(entry -> send(SESSION_PARTICIPANT, data, entry));
+        send(SESSION_COORDINATOR, data, null);
+    }
+
+    /**
+     * The exam notice to each added participant only, and the updated roster to the coordinator. Mail goes out after
+     * commit, so an added registration may already have been removed again: with none left, the roster is unchanged and
+     * nothing is sent.
+     */
+    public void sendAddedParticipantNotifications(Long examSessionId, Collection<Long> registrationIds) {
+        SessionMailData data = sessionMailDataLoader.load(examSessionId);
+        var added = data.roster().stream()
+                .filter(entry -> registrationIds.contains(entry.registration().getId()))
+                .toList();
+        if (added.isEmpty()) {
+            log.info("Added registrations no longer in session examSessionId={}", examSessionId);
+            return;
+        }
+        added.forEach(entry -> send(SESSION_PARTICIPANT, data, entry));
         send(SESSION_COORDINATOR, data, null);
     }
 

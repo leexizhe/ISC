@@ -110,6 +110,26 @@ class ExamSessionControllerIT extends BaseControllerIT {
     }
 
     @Test
+    void testAddRegistrations_NotifiedSessionEmailsOnlyNewcomersAndCoordinator() {
+        List<Long> notifiedIds = registerPending(courseId, 2);
+        long examSessionId = sessionId(createSession(courseId, today(), CAPACITY, notifiedIds));
+        assertSuccess(notifySession(examSessionId));
+        verifyMailsSent(notifiedIds.size() + 1);
+        long newcomerId = registerPending(courseId);
+
+        assertSuccess(addToSession(examSessionId, List.of(newcomerId)));
+
+        // One more participant notice and one more roster; the two already notified get nothing new.
+        verifyMailsSent(notifiedIds.size() + 1 + 2);
+        JsonNode emails = assertSuccess(api.get(API + "/emails?size=50&examSessionId=" + examSessionId))
+                .json()
+                .path("content");
+        assertThat(emails.valueStream()
+                        .map(email -> email.path("registrationId").asLong(0)))
+                .containsExactlyInAnyOrder(notifiedIds.get(0), notifiedIds.get(1), newcomerId, 0L, 0L);
+    }
+
+    @Test
     void testRemoveRegistration_ReturnsToPending() {
         List<Long> registrationIds = registerPending(courseId, 2);
         long examSessionId = sessionId(createSession(courseId, today(), CAPACITY, registrationIds));

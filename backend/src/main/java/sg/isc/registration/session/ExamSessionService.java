@@ -162,6 +162,12 @@ public class ExamSessionService {
         long alreadyInSession = registrationRepository.countByExamSessionId(examSessionId);
         scheduleRegistrations(
                 session, courseService.getCourse(session.getCourseId()), registrationIds, alreadyInSession);
+        // Already notified: the newcomers get their notice and the coordinator the new roster, without re-emailing
+        // everyone else. The claim above guarantees the status read here is still current.
+        if (session.getStatus() == NOTIFIED) {
+            eventPublisher.publishEvent(
+                    new MailEvents.ParticipantsAddedAfterNotice(examSessionId, List.copyOf(registrationIds)));
+        }
         log.info("Registrations added examSessionId={} registrationIds={}", examSessionId, registrationIds);
         return buildDetail(getExamSession(examSessionId));
     }

@@ -93,7 +93,13 @@ export function GroupSessionDrawer({ opened, onClose, course, registrationIds }:
         method: 'POST',
         json: { registrationIds },
       }),
-    onSuccess: (d) => done(d, `Added to session. It now has ${d.registrations.length} participant(s).`),
+    onSuccess: (d) =>
+      done(
+        d,
+        d.session.status === 'NOTIFIED'
+          ? `Added and emailed their exam notice. The session now has ${d.registrations.length} participant(s).`
+          : `Added to session. It now has ${d.registrations.length} participant(s).`,
+      ),
     onError: notifyError,
   })
 
@@ -175,8 +181,8 @@ export function GroupSessionDrawer({ opened, onClose, course, registrationIds }:
               onChange={setExistingId}
             />
             <Text size="xs" c="dimmed">
-              Sessions without enough free places are disabled. Participants added to an already-notified session need
-              the notification to be sent again.
+              Sessions without enough free places are disabled. If the session was already notified, the added
+              participants get their exam notice by email and the coordinator gets the updated roster.
             </Text>
             <Group justify="flex-end">
               <Button onClick={() => add.mutate()} loading={add.isPending} disabled={!existingId}>

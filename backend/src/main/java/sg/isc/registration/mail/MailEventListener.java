@@ -21,6 +21,12 @@ public class MailEventListener {
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onParticipantsAddedAfterNotice(MailEvents.ParticipantsAddedAfterNotice event) {
+        emailService.sendAddedParticipantNotifications(event.examSessionId(), event.registrationIds());
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onResultsReleased(MailEvents.ResultsReleased event) {
         emailService.sendResults(event.examSessionId());
     }
