@@ -43,3 +43,23 @@ export async function imageSize(page: Page, url: string): Promise<{ width: numbe
     return { width: bitmap.width, height: bitmap.height }
   }, url)
 }
+
+/** The colour of the four corner pixels (top-left, top-right, bottom-left, bottom-right) of an image the app serves. */
+export async function cornerColours(page: Page, url: string): Promise<[number, number, number][]> {
+  return page.evaluate(async (src) => {
+    const bitmap = await createImageBitmap(await (await fetch(src)).blob())
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+    const g = canvas.getContext('2d')!
+    g.drawImage(bitmap, 0, 0)
+    const { width, height } = bitmap
+    return [
+      [0, 0],
+      [width - 1, 0],
+      [0, height - 1],
+      [width - 1, height - 1],
+    ].map(([x, y]) => {
+      const [r, gr, b] = g.getImageData(x, y, 1, 1).data
+      return [r, gr, b] as [number, number, number]
+    })
+  }, url)
+}

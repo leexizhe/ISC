@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { ActionIcon, Box, Button, Group, Modal, Slider, Stack, Text, Tooltip } from '@mantine/core'
-import { IconRotate, IconRotate2, IconZoomIn } from '@tabler/icons-react'
-import Cropper, { type Area } from 'react-easy-crop'
+import { IconRotate, IconRotate2, IconZoomIn, IconZoomReset } from '@tabler/icons-react'
+import Cropper, { type Area, type Point } from 'react-easy-crop'
 import { cropPassportPhoto, PASSPORT_ASPECT } from '../lib/passportPhoto'
+import { clampPosition, fitFrame, minZoomFor, type Size } from '../lib/cropBounds'
 import { notifyError } from '../lib/format'
 
 const MIN_ZOOM = 1
@@ -17,13 +18,26 @@ interface Props {
   onCropped: (photo: Blob) => void
 }
 
-/** Lets the officer drag, zoom and rotate (any angle) the picked photo under a fixed 35 x 45 mm frame. */
+/**
+ * Lets the officer drag, zoom and rotate (any angle) the picked photo under a fixed 35 x 45 mm frame. The frame always
+ * stays inside the photo: rotating zooms in as far as needed, and dragging stops at the photo's edges.
+ */
 export function PhotoCropModal({ src, onClose, onCropped }: Props) {
-  const [crop, setCrop] = useState({ x: 0, y: 0 })
+  const [crop, setCrop] = useState<Point>({ x: 0, y: 0 })
   const [zoom, setZoom] = useState(MIN_ZOOM)
   const [rotation, setRotation] = useState(0)
+  // The photo's size as shown at zoom 1, unrotated; known once it has loaded (and again on resize).
+  const [photo, setPhoto] = useState<Size | null>(null)
   const [area, setArea] = useState<Area | null>(null)
   const [saving, setSaving] = useState(false)
+
+  // `crop` and `zoom` hold what the officer asked for; what is shown is clamped here, during render, so it always uses
+  // the current zoom and rotation (react-easy-crop reports a wheel or pinch position before the zoom that goes with it)
+  // and the cropper computes the crop area from the clamped position. Rotating back gives the earlier zoom back.
+  const frame = photo ? fitFrame(photo, PASSPORT_ASPECT) : undefined
+  const minZoom = photo && frame ? minZoomFor(photo, frame, rotation, MIN_ZOOM) : MIN_ZOOM
+  const shownZoom = Math.max(zoom, minZoom)
+  const shownCrop = photo && frame ? clampPosition(crop, photo, frame, shownZoom, rotation) : crop
 
   const applyCrop = async () => {
     if (!area) return
@@ -43,15 +57,17 @@ export function PhotoCropModal({ src, onClose, onCropped }: Props) {
         <Box pos="relative" h={{ base: 360, sm: 420 }} bg="dark.7" style={{ borderRadius: 8, overflow: 'hidden' }}>
           <Cropper
             image={src}
-            crop={crop}
-            zoom={zoom}
+            crop={shownCrop}
+            zoom={shownZoom}
             rotation={rotation}
             aspect={PASSPORT_ASPECT}
-            minZoom={MIN_ZOOM}
+            cropSize={frame}
+            minZoom={minZoom}
             maxZoom={MAX_ZOOM}
+            setMediaSize={({ width, height }) => setPhoto({ width, height })}
             onCropChange={setCrop}
             onZoomChange={setZoom}
-            onCropComplete={(_, pixels) => setArea(pixels)}
+            onCropAreaChange={(_, pixels) => setArea(pixels)}
           />
         </Box>
         <Text size="sm" c="dimmed">
@@ -61,14 +77,19 @@ export function PhotoCropModal({ src, onClose, onCropped }: Props) {
           <IconZoomIn size={18} />
           <Slider
             flex={1}
-            min={MIN_ZOOM}
+            min={minZoom}
             max={MAX_ZOOM}
             step={0.01}
-            value={zoom}
+            value={shownZoom}
             onChange={setZoom}
             label={null}
             thumbLabel="Zoom"
           />
+          <Tooltip label="Reset zoom">
+            <ActionIcon variant="default" size="lg" onClick={() => setZoom(MIN_ZOOM)} aria-label="Reset zoom">
+              <IconZoomReset size={18} />
+            </ActionIcon>
+          </Tooltip>
         </Group>
         <Group wrap="nowrap">
           <IconRotate2 size={18} />

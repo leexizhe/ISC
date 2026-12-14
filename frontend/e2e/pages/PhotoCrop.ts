@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import type { TestImage } from '../support/images'
 
 /** Picks a file with a photo button and crops it in the passport crop dialog. */
@@ -15,8 +15,28 @@ export class PhotoCrop {
     await this.pickAndCrop('Replace', image)
   }
 
-  /** Clicks the photo button, picks `image`, zooms in and tilts it a little, and saves the crop. */
-  private async pickAndCrop(buttonName: string, image: TestImage) {
+  /**
+   * Adds `image` turned `degrees` clockwise (whole degrees) and dragged as far as it goes toward the top-left, the
+   * crop most likely to show the empty corners around a tilted photo.
+   */
+  async addTiltedAtEdge(image: TestImage, degrees: number) {
+    await this.pickAndCrop('Add photo', image, async (dialog) => {
+      const rotation = dialog.getByRole('slider', { name: 'Rotation' })
+      for (let step = 0; step < degrees; step++) {
+        await rotation.press('ArrowRight')
+      }
+      await expect(rotation).toHaveAttribute('aria-valuenow', String(degrees))
+      const box = (await dialog.getByTestId('container').boundingBox())!
+      const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+      await this.page.mouse.move(centre.x, centre.y)
+      await this.page.mouse.down()
+      await this.page.mouse.move(centre.x + box.width, centre.y + box.height, { steps: 10 })
+      await this.page.mouse.up()
+    })
+  }
+
+  /** Clicks the photo button, picks `image`, adjusts the crop (by default zooms in and tilts a little) and saves it. */
+  private async pickAndCrop(buttonName: string, image: TestImage, adjust = PhotoCrop.nudge) {
     const chooser = this.page.waitForEvent('filechooser')
     await this.page.getByRole('button', { name: buttonName }).click()
     await (await chooser).setFiles(image)
@@ -27,9 +47,13 @@ export class PhotoCrop {
     await expect
       .poll(() => dialog.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
       .toBeGreaterThan(0)
-    await dialog.getByRole('slider', { name: 'Zoom' }).press('ArrowRight')
-    await dialog.getByRole('slider', { name: 'Rotation' }).press('ArrowRight')
+    await adjust(dialog)
     await dialog.getByRole('button', { name: 'Use photo' }).click()
     await expect(dialog).toBeHidden()
+  }
+
+  private static async nudge(dialog: Locator) {
+    await dialog.getByRole('slider', { name: 'Zoom' }).press('ArrowRight')
+    await dialog.getByRole('slider', { name: 'Rotation' }).press('ArrowRight')
   }
 }
