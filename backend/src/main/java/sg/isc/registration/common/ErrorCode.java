@@ -2,6 +2,7 @@ package sg.isc.registration.common;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.springframework.http.HttpStatus.CONTENT_TOO_LARGE;
 import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
@@ -30,6 +31,7 @@ public enum ErrorCode {
     EXAM_SESSION_NOT_FOUND(NOT_FOUND),
     CERTIFICATE_NOT_FOUND(NOT_FOUND),
     EMAIL_NOT_FOUND(NOT_FOUND),
+    PHOTO_NOT_FOUND(NOT_FOUND),
 
     // 409
     DUPLICATE_OPEN_REGISTRATION(CONFLICT),
@@ -37,6 +39,9 @@ public enum ErrorCode {
     EMAIL_RESEND_IN_PROGRESS(CONFLICT),
     CONCURRENT_MODIFICATION(CONFLICT),
     DUPLICATE_RECORD(CONFLICT),
+
+    // 413
+    UPLOAD_TOO_LARGE(CONTENT_TOO_LARGE),
 
     // 422
     COURSE_INACTIVE(UNPROCESSABLE_CONTENT),
@@ -51,6 +56,7 @@ public enum ErrorCode {
     SESSION_EMPTY(UNPROCESSABLE_CONTENT),
     RESULTS_INCOMPLETE(UNPROCESSABLE_CONTENT),
     RELEASE_BEFORE_EXAM_DATE(UNPROCESSABLE_CONTENT),
+    PHOTO_INVALID(UNPROCESSABLE_CONTENT),
 
     // Framework rejections whose status comes from the exception itself (405, 406, 415, ...).
     REQUEST_REJECTED(BAD_REQUEST),

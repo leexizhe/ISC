@@ -13,6 +13,8 @@ import sg.isc.registration.certificate.Certificate;
 import sg.isc.registration.certificate.CertificateRepository;
 import sg.isc.registration.course.CourseService;
 import sg.isc.registration.participant.Participant;
+import sg.isc.registration.participant.ParticipantPhoto;
+import sg.isc.registration.participant.ParticipantPhotoRepository;
 import sg.isc.registration.participant.ParticipantRepository;
 import sg.isc.registration.registration.Registration;
 import sg.isc.registration.registration.RegistrationRepository;
@@ -27,6 +29,7 @@ public class SessionMailDataLoader {
     private final RegistrationRepository registrationRepository;
     private final ParticipantRepository participantRepository;
     private final CertificateRepository certificateRepository;
+    private final ParticipantPhotoRepository participantPhotoRepository;
     private final CourseService courseService;
 
     @Transactional(readOnly = true)
@@ -49,11 +52,18 @@ public class SessionMailDataLoader {
                                 registrations.stream().map(Registration::getId).toList())
                         .stream()
                         .collect(Collectors.toMap(Certificate::getRegistrationId, Function.identity()));
+        Map<Long, byte[]> photos = participantPhotoRepository
+                .findAllById(registrations.stream()
+                        .filter(registration -> certificates.containsKey(registration.getId()))
+                        .map(Registration::getParticipantId)
+                        .toList())
+                .stream()
+                .collect(Collectors.toMap(ParticipantPhoto::getParticipantId, ParticipantPhoto::getContent));
         List<SessionMailData.RosterEntry> roster = registrations.stream()
                 .map(registration -> new SessionMailData.RosterEntry(
                         registration, participants.get(registration.getParticipantId())))
                 .toList();
         return new SessionMailData(
-                examSession, courseService.getCourse(examSession.getCourseId()), roster, certificates);
+                examSession, courseService.getCourse(examSession.getCourseId()), roster, certificates, photos);
     }
 }

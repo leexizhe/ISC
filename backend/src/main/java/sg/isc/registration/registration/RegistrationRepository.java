@@ -16,8 +16,20 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
 
     record SessionCount(Long examSessionId, Long count) {}
 
+    record ParticipantCourse(Long participantId, Long courseId) {}
+
     boolean existsByParticipantIdAndCourseIdAndStatusIn(
             Long participantId, Long courseId, Collection<Registration.Status> statuses);
+
+    @Query("""
+            SELECT DISTINCT new sg.isc.registration.registration.RegistrationRepository$ParticipantCourse(
+                r.participantId, r.courseId)
+            FROM Registration r
+            WHERE r.participantId IN :participantIds AND r.status IN :statuses
+            """)
+    List<ParticipantCourse> findParticipantCourses(
+            @Param("participantIds") Collection<Long> participantIds,
+            @Param("statuses") Collection<Registration.Status> statuses);
 
     @Query("""
             SELECT COALESCE(MAX(r.attemptNo), 0) FROM Registration r

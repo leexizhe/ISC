@@ -18,10 +18,17 @@ dev server (:6004) proxies `/api` to the backend (:6005), so the session cookie 
 
 - `mvn verify` runs the Spotless check, unit tests (`*Test`) and integration tests (`*IT`). The ITs start a
   Testcontainers MySQL, so Docker must be running. Run `mvn spotless:apply` first to fix formatting.
-- Start the backend with `"-Dspring-boot.run.profiles=local"`. That profile reads the committed `application-local.yml`,
-  which holds only dev values (login `counter` / `isc12345`); real secrets come from `ISC_*` environment variables.
-- To reset the database to fresh mock data, stop the backend, then run `docker compose down -v` and
-  `docker compose up -d --wait`. Liquibase context `mock` loads demo data into an empty database only; ITs use `test`.
+- Start the backend with `mvn spring-boot:run "-Dspring-boot.run.profiles=local"`. `local` reads the committed
+  `application-local.yml`, which holds only dev values (login `counter` / `isc12345`); real secrets come from `ISC_*`
+  environment variables. Startup creates the schema and courses only, never demo data.
+- To reset to fresh demo data: stop the backend, `docker compose down -v`, `docker compose up -d` (not `--wait`, which
+  errors when the one-shot `demo-data` container exits), start the backend. The `demo-data` service waits for
+  Liquibase to finish, then loads the demo data into a database with no participants. To refresh without recreating
+  the volume, run from the repo root:
+  `docker compose exec mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u"$MYSQL_USER" "$MYSQL_DATABASE" < /demo/demo-data.sql'`.
+- `npm run e2e` (from `frontend/`) runs the Playwright tests on their own stack on 5XXX ports (MySQL 5001, Mailpit
+  5002 / 5003, frontend 5004, backend 5005). Each run recreates the e2e database empty, and the setup project
+  (`e2e/demo-data.setup.ts`) loads the demo data once the backend has created the schema. Docker must be running.
 - Windows Application Control blocks native bundler binaries here, so `package.json` overrides `rollup` with
   `@rollup/wasm-node` and Vite stays on 7 (Vite 8 bundles with Rolldown). TypeScript stays on 6 and ESLint on 9 until
   `typescript-eslint` and `eslint-plugin-react-hooks` support the next major versions.
@@ -65,15 +72,23 @@ One package per domain (`auth`, `course`, `participant`, `registration`, `sessio
   be resent. Each `EmailLog.Type` has an `EmailComposer` bean with the same bean name (`@Component("ECERT")`, ...);
   adding a type means a new enum constant and a new bean, and `EmailService` fails at startup if one is missing.
   Thymeleaf templates in `templates/mail/` receive preformatted strings only (see `MailTemplates`).
+- **Photos.** `participant_photo` holds one normalised JPEG per participant (`core.PassportPhoto`: 7:9 ratio check,
+  413 × 531 px, metadata stripped); `participant.photo_updated_at` versions the `photoUrl` (`?v=`), so the photo is
+  cached for a year. Photo changes lock the participant row first (`findByIdForUpdate`): concurrent upserts of a new
+  row otherwise deadlock on MySQL gap locks. The certificate PDF and the e-cert email load the photo when rendering.
 - **Time.** Timestamps are `Instant`, stored as UTC (`hibernate.jdbc.time_zone=UTC`, `connectionTimeZone=UTC`), with
   `@CreatedDate` / `@LastModifiedDate` from Spring Data auditing driven by the `Clock` bean. "Today" and business dates
   use the injected `Clock` (zone `isc.zone`, Asia/Singapore): `LocalDate.now(clock)`, never `LocalDate.now()`.
 - **Security.** One role, HTTP-session login (`POST /api/v1/auth/login`), `csrf.spa()` (readable `XSRF-TOKEN` cookie
   echoed as `X-XSRF-TOKEN`), 401 JSON instead of redirects.
 - **Liquibase** (`db/changelog/changes/`): changesets are append-only. Never edit an applied one (checksums would break
-  existing databases); add a new numbered file and include it in `db.changelog-master.yaml`. 003 (mock data) writes
-  `NOW()` in the MySQL server's zone and 004 converts it from +08:00, so mock data assumes MySQL runs in Singapore
-  time.
+  existing databases); add a new numbered file and include it in `db.changelog-master.yaml`. `main` holds the schema
+  and the course catalogue only. The demo data is test data and not a changeset: a plain SQL script,
+  `src/test/resources/db/demo/demo-data.sql`, mounted at `/demo` and loaded by the `demo-data` compose service (dev) or
+  `e2e/demo-data.setup.ts` (e2e), never by Liquibase. It starts by truncating every data table (not `course` or
+  `app_user`), so it stays re-runnable; a new data table must be added to that list. It replaced main's old
+  `003-mock-data`; 004 stays because it is applied. Demo timestamps use `UTC_TIMESTAMP()`, dates `CURDATE()`. The e2e
+  specs depend on specific demo rows and ids (`frontend/e2e/demo-data.ts`): keep the two in step.
 
 ### Frontend
 
@@ -89,6 +104,13 @@ One package per domain (`auth`, `course`, `participant`, `registration`, `sessio
   `z.iso.date()`, and the API takes and returns them. Don't convert to `Date` in form state.
 - React Hooks lint (v7, React Compiler rules) rejects `setState` inside `useEffect`. To reset state when data changes,
   compare against the previous value during render (see `SessionDetailPage`), and read form fields with `useWatch`.
+  Create and revoke object URLs in event handlers, not in effects: StrictMode runs effect cleanups an extra time.
+- **E2E** (`e2e/`, Playwright): specs in `e2e/specs/`, thin page objects in `e2e/pages/`, fixtures in
+  `e2e/fixtures.ts`. Tests share the demo data and run one at a time with no retries; each spec uses only its own demo
+  rows (`e2e/demo-data.ts`), and anything new gets a unique NRIC and an `@isc.test` email (`e2e/support/testData.ts`).
+  Locate by role, label and text; give icon-only buttons an `aria-label`. Emails are checked through the e2e Mailpit
+  API (`e2e/support/mailpit.ts`). Tests drive the installed Edge (`PW_CHANNEL`), because Application Control blocks
+  Playwright's downloaded browsers.
 
 ## Backend conventions
 
@@ -145,6 +167,6 @@ comments and Javadoc to 120 columns by hand.
   class (`register`, `createSession`, `release`, ...). Assert with `assertSuccess(response)` or
   `assertProblem(response, status, errorCode)`.
 - Every test creates its own data with unique ids (`TestIds.randomNric()`); never depend on another test's rows or on
-  mock data.
+  demo data (ITs never load it).
 - Race conditions get real concurrent tests (`Concurrently.run`), not mocks.
 - Test names are `testMethod_Scenario`. Unit tests (`*Test`) are for pure logic only (`core`). Assertions are AssertJ.

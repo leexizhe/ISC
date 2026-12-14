@@ -6,11 +6,11 @@ databaseChangeLog:
       file: changes/002-seed-courses.yaml
       relativeToChangelogFile: true
   - include:
-      file: changes/003-mock-data.yaml
-      relativeToChangelogFile: true
-  - include:
       file: changes/004-timestamps-to-utc.yaml
       relativeToChangelogFile: true
   - include:
       file: changes/005-one-open-registration-index.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: changes/006-participant-photo.yaml
       relativeToChangelogFile: true

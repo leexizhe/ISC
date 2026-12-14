@@ -3,9 +3,6 @@ spring:
   datasource:
     username: test
     password: test
-  liquibase:
-    # Schema and course catalogue only; no mock data.
-    contexts: test
 
 isc:
   admin:

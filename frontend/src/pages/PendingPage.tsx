@@ -113,7 +113,11 @@ export function PendingPage() {
               {regs.map((r) => (
                 <Table.Tr key={r.id} bg={selectedSet.has(r.id) ? 'var(--mantine-color-blue-0)' : undefined}>
                   <Table.Td>
-                    <Checkbox checked={selectedSet.has(r.id)} onChange={() => toggle(r.id)} aria-label="Select" />
+                    <Checkbox
+                      checked={selectedSet.has(r.id)}
+                      onChange={() => toggle(r.id)}
+                      aria-label={`Select ${r.participantName}`}
+                    />
                   </Table.Td>
                   <Table.Td>
                     <Text component={Link} to={`/participants/${r.participantId}`} fw={600} size="sm">
@@ -143,7 +147,12 @@ export function PendingPage() {
                   </Table.Td>
                   <Table.Td>
                     <Tooltip label="Cancel registration">
-                      <ActionIcon variant="subtle" color="red" onClick={() => confirmCancel(r)}>
+                      <ActionIcon
+                        variant="subtle"
+                        color="red"
+                        onClick={() => confirmCancel(r)}
+                        aria-label="Cancel registration"
+                      >
                         <IconX size={16} />
                       </ActionIcon>
                     </Tooltip>

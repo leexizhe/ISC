@@ -165,8 +165,7 @@ class ExamSessionControllerIT extends BaseControllerIT {
                 .isTrue();
         verifyMailsSent(2);
 
-        TestResponse pdf =
-                api.get(API + "/certificates/" + passed.path("certificateId").asLong() + "/pdf");
+        TestResponse pdf = certificatePdf(passed.path("certificateId").asLong());
         assertSuccess(pdf);
         assertThat(pdf.headers().getContentType()).isEqualTo(MediaType.APPLICATION_PDF);
         assertThat(pdf.text()).startsWith("%PDF");
@@ -192,11 +191,32 @@ class ExamSessionControllerIT extends BaseControllerIT {
     }
 
     @Test
-    void testDetail_Unknown() {
-        assertProblem(api.get(API + "/sessions/" + Long.MAX_VALUE), HttpStatus.NOT_FOUND, "EXAM_SESSION_NOT_FOUND");
+    void testDetail_CanReregisterOnlyUntilReregistered() {
+        List<Long> registrationIds = registerPending(courseId, 2);
+        long passedId = registrationIds.get(0);
+        long failedId = registrationIds.get(1);
+        long examSessionId = sessionId(createSession(courseId, today(), CAPACITY, registrationIds));
+        assertSuccess(recordResult(examSessionId, passedId, "PASS"));
+        assertSuccess(recordResult(examSessionId, failedId, "FAIL"));
+        JsonNode released = assertSuccess(release(examSessionId)).json();
+        assertThat(findRegistration(released, passedId).path("canReregister").asBoolean())
+                .isFalse();
+        assertThat(findRegistration(released, failedId).path("canReregister").asBoolean())
+                .isTrue();
+
+        JsonNode next = assertSuccess(reregister(failedId)).json();
+
+        assertThat(next.path("status").asString()).isEqualTo("PENDING");
+        assertThat(next.path("attemptNo").asInt()).isEqualTo(2);
+        JsonNode detail =
+                assertSuccess(api.get(API + "/sessions/" + examSessionId)).json();
+        assertThat(findRegistration(detail, failedId).path("canReregister").asBoolean())
+                .isFalse();
+        assertProblem(reregister(failedId), HttpStatus.CONFLICT, "DUPLICATE_OPEN_REGISTRATION");
     }
 
-    private static long sessionId(TestResponse createResponse) {
-        return assertSuccess(createResponse).json().path("session").path("id").asLong();
+    @Test
+    void testDetail_Unknown() {
+        assertProblem(api.get(API + "/sessions/" + Long.MAX_VALUE), HttpStatus.NOT_FOUND, "EXAM_SESSION_NOT_FOUND");
     }
 }

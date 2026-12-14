@@ -5,9 +5,12 @@ import java.net.CookiePolicy;
 import java.net.HttpCookie;
 import java.net.http.HttpClient;
 import java.util.Optional;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -43,6 +46,18 @@ public class ApiClient {
         return exchange(HttpMethod.POST, path, json);
     }
 
+    /** Sends one file as multipart/form-data, like a browser form upload. */
+    public TestResponse postFile(String path, String field, String fileName, byte[] content) {
+        MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
+        form.add(field, new ByteArrayResource(content) {
+            @Override
+            public String getFilename() {
+                return fileName;
+            }
+        });
+        return exchange(HttpMethod.POST, path, MediaType.MULTIPART_FORM_DATA, form);
+    }
+
     public TestResponse put(String path, String json) {
         return exchange(HttpMethod.PUT, path, json);
     }
@@ -56,9 +71,13 @@ public class ApiClient {
     }
 
     private TestResponse exchange(HttpMethod method, String path, String json) {
+        return exchange(method, path, MediaType.APPLICATION_JSON, json);
+    }
+
+    private TestResponse exchange(HttpMethod method, String path, MediaType contentType, Object body) {
         RestClient.RequestBodySpec spec = restClient.method(method).uri(path);
-        if (json != null) {
-            spec.contentType(MediaType.APPLICATION_JSON).body(json);
+        if (body != null) {
+            spec.contentType(contentType).body(body);
         }
         return spec.exchange((request, response) -> new TestResponse(
                 response.getStatusCode(),

@@ -18,6 +18,7 @@ import sg.isc.registration.common.ConcurrentUpdateException;
 import sg.isc.registration.course.Course;
 import sg.isc.registration.course.CourseService;
 import sg.isc.registration.participant.Participant;
+import sg.isc.registration.participant.ParticipantPhotoService;
 import sg.isc.registration.participant.ParticipantRepository;
 import sg.isc.registration.registration.Registration;
 import sg.isc.registration.registration.RegistrationRepository;
@@ -36,6 +37,7 @@ public class CertificateService {
     private final CertificateRepository certificateRepository;
     private final RegistrationRepository registrationRepository;
     private final ParticipantRepository participantRepository;
+    private final ParticipantPhotoService participantPhotoService;
     private final ExamSessionRepository examSessionRepository;
     private final CourseService courseService;
     private final CertificatePdfRenderer certificatePdfRenderer;
@@ -95,7 +97,12 @@ public class CertificateService {
                 : examSessionRepository
                         .findById(registration.getExamSessionId())
                         .orElse(null);
-        CertificateView view = CertificateView.from(certificate, participant, course, examSession);
+        CertificateView view = CertificateView.from(
+                certificate,
+                participant,
+                course,
+                examSession,
+                participantPhotoService.findPhoto(participant.getId()).orElse(null));
         return new CertificatePdf(certificate.getCertNo() + ".pdf", certificatePdfRenderer.render(view));
     }
 

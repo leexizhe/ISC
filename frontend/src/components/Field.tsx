@@ -8,7 +8,14 @@ export function Field({ label, children }: { label: string; children: ReactNode 
       <Text size="xs" c="dimmed">
         {label}
       </Text>
-      {typeof children === 'string' || children == null ? <Text fw={500}>{children || '—'}</Text> : children}
+      {typeof children === 'string' || children == null ? (
+        // Long unbroken values (emails) wrap instead of running into the next column.
+        <Text fw={500} style={{ overflowWrap: 'anywhere' }}>
+          {children || '—'}
+        </Text>
+      ) : (
+        children
+      )}
     </Grid.Col>
   )
 }

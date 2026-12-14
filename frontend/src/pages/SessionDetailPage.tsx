@@ -21,7 +21,7 @@ import { IconArrowBackUp, IconCertificate, IconDeviceFloppy, IconSend, IconUserM
 import dayjs from 'dayjs'
 import { Link, useParams } from 'react-router-dom'
 import { api, API_BASE } from '../api/client'
-import { canReregister, useReregister } from '../api/queries'
+import { useReregister } from '../api/queries'
 import type { EmailLog, ExamResult, Page, SessionDetail } from '../api/types'
 import { EmailLogTable } from '../components/EmailLogTable'
 import { Field } from '../components/Field'
@@ -314,7 +314,12 @@ export function SessionDetailPage() {
                     <Group gap={4} justify="flex-end" wrap="nowrap">
                       {!released && (
                         <Tooltip label="Remove from session (back to pending)">
-                          <ActionIcon variant="subtle" color="red" onClick={() => remove.mutate(r.id)}>
+                          <ActionIcon
+                            variant="subtle"
+                            color="red"
+                            onClick={() => remove.mutate(r.id)}
+                            aria-label="Remove from session"
+                          >
                             <IconUserMinus size={16} />
                           </ActionIcon>
                         </Tooltip>
@@ -330,7 +335,7 @@ export function SessionDetailPage() {
                           {r.certNo}
                         </Button>
                       )}
-                      {canReregister(r.status) && (
+                      {r.canReregister && (
                         <Button
                           size="compact-xs"
                           variant="light"

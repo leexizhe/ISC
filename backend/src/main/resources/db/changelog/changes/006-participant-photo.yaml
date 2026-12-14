@@ -1,0 +1,29 @@
+databaseChangeLog:
+  # Passport photos (normalised 413 x 531 JPEG, about 50 KB) live in their own table so participant lists never load
+  # image bytes. participant.photo_updated_at says whether a photo exists and versions its URL for browser caching.
+  - changeSet:
+      id: 006-participant-photo
+      author: isc
+      changes:
+        - addColumn:
+            tableName: participant
+            columns:
+              - column:
+                  name: photo_updated_at
+                  type: DATETIME(6)
+        - createTable:
+            tableName: participant_photo
+            columns:
+              - column:
+                  name: participant_id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+                    foreignKeyName: fk_participant_photo_participant
+                    references: participant(id)
+              - column:
+                  name: content
+                  type: MEDIUMBLOB
+                  constraints:
+                    nullable: false

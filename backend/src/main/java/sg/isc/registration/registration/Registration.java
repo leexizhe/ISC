@@ -33,6 +33,9 @@ public class Registration {
 
         // At most one open registration per participant and course (enforced by a unique index too).
         public static final Set<Status> OPEN = EnumSet.of(PENDING, SCHEDULED);
+
+        // Results that invite the participant back. Re-registering also needs no open registration for the course.
+        public static final Set<Status> REREGISTRABLE = EnumSet.of(FAILED, ABSENT);
     }
 
     @Getter

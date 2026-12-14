@@ -9,6 +9,7 @@ import org.openpdf.text.Chunk;
 import org.openpdf.text.Document;
 import org.openpdf.text.Element;
 import org.openpdf.text.Font;
+import org.openpdf.text.Image;
 import org.openpdf.text.PageSize;
 import org.openpdf.text.Paragraph;
 import org.openpdf.text.Phrase;
@@ -30,6 +31,13 @@ public class CertificatePdfRenderer {
     private static final Color NAVY = new Color(0x0B, 0x2A, 0x4A);
     private static final Color GOLD = new Color(0xB8, 0x8A, 0x2E);
     private static final Color GREY = new Color(0x55, 0x5F, 0x6B);
+
+    // Passport photo, 35 x 45 mm in points (1 mm = 72 / 25.4 pt), top right inside the gold border.
+    private static final float POINTS_PER_MM = 72f / 25.4f;
+    private static final float PHOTO_WIDTH = 35 * POINTS_PER_MM;
+    private static final float PHOTO_HEIGHT = 45 * POINTS_PER_MM;
+    private static final float PHOTO_INSET = 42;
+    private static final float PHOTO_FRAME_WIDTH = 0.8f;
 
     // Built once: creating a BaseFont loads its metrics, so it is not done per certificate.
     private static final Font CENTRE_FONT = font(BaseFont.HELVETICA_BOLD, 13, NAVY);
@@ -53,6 +61,9 @@ public class CertificatePdfRenderer {
         document.addAuthor(iscProperties.centre().name());
         document.open();
         drawBorder(writer.getDirectContentUnder(), page);
+        if (view.photo() != null) {
+            drawPhoto(writer.getDirectContent(), page, view.photo());
+        }
 
         document.add(centered(iscProperties.centre().name().toUpperCase(Locale.ROOT), CENTRE_FONT, 0));
         document.add(centered(iscProperties.centre().address(), SMALL_FONT, 2));
@@ -95,6 +106,25 @@ public class CertificatePdfRenderer {
         canvas.setColorStroke(GOLD);
         canvas.setLineWidth(1.2f);
         canvas.rectangle(30, 30, page.getWidth() - 60, page.getHeight() - 60);
+        canvas.stroke();
+        canvas.restoreState();
+    }
+
+    private static void drawPhoto(PdfContentByte canvas, Rectangle page, byte[] photo) {
+        float x = page.getWidth() - PHOTO_INSET - PHOTO_WIDTH;
+        float y = page.getHeight() - PHOTO_INSET - PHOTO_HEIGHT;
+        try {
+            Image image = Image.getInstance(photo);
+            image.scaleAbsolute(PHOTO_WIDTH, PHOTO_HEIGHT);
+            image.setAbsolutePosition(x, y);
+            canvas.addImage(image);
+        } catch (Exception ex) {
+            throw new IllegalStateException("Cannot draw passport photo", ex);
+        }
+        canvas.saveState();
+        canvas.setColorStroke(GOLD);
+        canvas.setLineWidth(PHOTO_FRAME_WIDTH);
+        canvas.rectangle(x, y, PHOTO_WIDTH, PHOTO_HEIGHT);
         canvas.stroke();
         canvas.restoreState();
     }

@@ -21,6 +21,7 @@ import { useMutation } from '@tanstack/react-query'
 import { IconCircleCheck, IconSearch } from '@tabler/icons-react'
 import dayjs from 'dayjs'
 import { Controller, useForm, useWatch } from 'react-hook-form'
+import { notifications } from '@mantine/notifications'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import { api, ApiError } from '../api/client'
@@ -28,6 +29,8 @@ import { courseOptions, useCourses } from '../api/queries'
 import type { Participant, Registration } from '../api/types'
 import { isValidFin, isValidNric } from '../lib/singaporeId'
 import { fmtDays, fmtMoney, fmtValidity, notifyError } from '../lib/format'
+import { uploadParticipantPhoto } from '../lib/passportPhoto'
+import { type CroppedPhoto, PhotoPicker } from '../components/ParticipantPhoto'
 
 const NATIONALITIES = [
   'Bangladesh',
@@ -126,6 +129,8 @@ export function RegisterPage() {
   const { data: courses } = useCourses()
   const [lookupId, setLookupId] = useState('')
   const [lookupMsg, setLookupMsg] = useState<string | null>(null)
+  // Cropped photo waiting for the registration to be saved.
+  const [photo, setPhoto] = useState<CroppedPhoto | null>(null)
 
   const { control, register, handleSubmit, reset, setError, formState } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -175,9 +180,16 @@ export function RegisterPage() {
     onError: notifyError,
   })
 
+  const clearForm = () => {
+    reset(EMPTY)
+    if (photo) URL.revokeObjectURL(photo.url)
+    setPhoto(null)
+    lookup.reset()
+  }
+
   const submit = useMutation({
-    mutationFn: (v: FormValues) =>
-      api<Registration>('/registrations', {
+    mutationFn: async (v: FormValues) => {
+      const registration = await api<Registration>('/registrations', {
         method: 'POST',
         json: {
           courseId: Number(v.courseId),
@@ -204,11 +216,23 @@ export function RegisterPage() {
                 }),
           },
         },
-      }),
+      })
+      // The registration is already saved; a failed photo upload must not hide that, so it only warns.
+      if (photo) {
+        await uploadParticipantPhoto(registration.participantId, photo.blob).catch((e: unknown) =>
+          notifications.show({
+            color: 'orange',
+            title: 'Registered, but the photo was not saved',
+            message: `${e instanceof Error ? e.message : String(e)} Add it from the participant's page.`,
+          }),
+        )
+      }
+      return registration
+    },
     onSuccess: () => {
       setLookupMsg(null)
       setLookupId('')
-      reset(EMPTY)
+      clearForm()
       window.scrollTo({ top: 0, behavior: 'smooth' })
     },
     onError: (e) => {
@@ -442,6 +466,9 @@ export function RegisterPage() {
               </Grid.Col>
             </Grid>
 
+            <Divider label="Photo" labelPosition="left" />
+            <PhotoPicker value={photo} onChange={setPhoto} savedUrl={lookup.data?.photoUrl ?? null} />
+
             <Divider label="Course / assessment" labelPosition="left" />
             <Controller
               control={control}
@@ -482,7 +509,7 @@ export function RegisterPage() {
             <Textarea label="Remarks" autosize minRows={2} {...register('remarks')} />
 
             <Group justify="flex-end">
-              <Button variant="default" onClick={() => reset(EMPTY)}>
+              <Button variant="default" onClick={clearForm}>
                 Clear
               </Button>
               <Button type="submit" loading={submit.isPending}>

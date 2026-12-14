@@ -33,6 +33,9 @@ public record RegistrationResponse(
         String assessorRemarks,
         Instant registeredAt,
         Instant resultRecordedAt,
+        // Failed or absent, and the participant has no open registration for this course yet: the counter can offer
+        // Re-register. Computed by RegistrationAssembler, so every screen applies the same rule as the service.
+        boolean canReregister,
 
         // Exam session and certificate, when assigned / issued
         Long sessionId,
@@ -45,7 +48,8 @@ public record RegistrationResponse(
             Participant participant,
             Course course,
             ExamSession examSession,
-            Certificate certificate) {
+            Certificate certificate,
+            boolean canReregister) {
         return new RegistrationResponse(
                 registration.getId(),
                 participant.getId(),
@@ -66,6 +70,7 @@ public record RegistrationResponse(
                 registration.getAssessorRemarks(),
                 registration.getRegisteredAt(),
                 registration.getResultRecordedAt(),
+                canReregister,
                 examSession == null ? null : examSession.getId(),
                 examSession == null ? null : examSession.getExamDate(),
                 certificate == null ? null : certificate.getId(),

@@ -14,7 +14,9 @@ public record SessionMailData(
         ExamSession examSession,
         Course course,
         List<RosterEntry> roster,
-        Map<Long, Certificate> certificatesByRegistrationId) {
+        Map<Long, Certificate> certificatesByRegistrationId,
+        // Only for participants with a certificate: the e-cert is the one email that shows the photo.
+        Map<Long, byte[]> photosByParticipantId) {
 
     public record RosterEntry(Registration registration, Participant participant) {}
 
@@ -26,5 +28,9 @@ public record SessionMailData(
 
     public Optional<Certificate> findCertificate(Long registrationId) {
         return Optional.ofNullable(certificatesByRegistrationId.get(registrationId));
+    }
+
+    public Optional<byte[]> findPhoto(Long participantId) {
+        return Optional.ofNullable(photosByParticipantId.get(participantId));
     }
 }

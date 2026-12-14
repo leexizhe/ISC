@@ -72,6 +72,7 @@ export function EmailLogTable({ emails, showSubject = false }: { emails: EmailLo
                   <ActionIcon
                     variant="subtle"
                     onClick={() => resend.mutate(e.id)}
+                    aria-label="Resend"
                     loading={resend.isPending && resend.variables === e.id}
                   >
                     <IconMailForward size={16} />

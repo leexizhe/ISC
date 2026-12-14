@@ -85,6 +85,9 @@ public class Participant {
 
     private String fin;
 
+    // Set while a passport photo exists (bytes in ParticipantPhoto); versions the photo URL for browser caching.
+    private Instant photoUpdatedAt;
+
     @CreatedDate
     private Instant createdAt;
 

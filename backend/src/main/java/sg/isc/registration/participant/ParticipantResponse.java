@@ -1,5 +1,7 @@
 package sg.isc.registration.participant;
 
+import static sg.isc.registration.common.ApiPaths.API_V1;
+
 import java.time.LocalDate;
 
 public record ParticipantResponse(
@@ -18,7 +20,11 @@ public record ParticipantResponse(
         String nationality,
         LocalDate passportExpiry,
         String fin,
-        String idNumber) {
+        String idNumber,
+        // Null without a photo; the ?v= part changes on each upload, so the browser can cache each version forever.
+        String photoUrl) {
+
+    private static final String PHOTO_URL = API_V1 + "/participants/%d/photo?v=%d";
 
     public static ParticipantResponse from(Participant participant) {
         return new ParticipantResponse(
@@ -37,6 +43,11 @@ public record ParticipantResponse(
                 participant.getNationality(),
                 participant.getPassportExpiry(),
                 participant.getFin(),
-                participant.getIdNumber());
+                participant.getIdNumber(),
+                participant.getPhotoUpdatedAt() == null
+                        ? null
+                        : PHOTO_URL.formatted(
+                                participant.getId(),
+                                participant.getPhotoUpdatedAt().toEpochMilli()));
     }
 }

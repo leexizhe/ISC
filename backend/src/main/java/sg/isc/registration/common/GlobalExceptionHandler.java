@@ -2,6 +2,7 @@ package sg.isc.registration.common;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
 import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.springframework.http.HttpStatus.CONTENT_TOO_LARGE;
 import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
@@ -12,11 +13,13 @@ import static sg.isc.registration.common.ErrorCode.INVALID_CREDENTIALS;
 import static sg.isc.registration.common.ErrorCode.MALFORMED_REQUEST;
 import static sg.isc.registration.common.ErrorCode.REQUEST_REJECTED;
 import static sg.isc.registration.common.ErrorCode.RESOURCE_NOT_FOUND;
+import static sg.isc.registration.common.ErrorCode.UPLOAD_TOO_LARGE;
 import static sg.isc.registration.common.ErrorCode.VALIDATION_FAILED;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.servlet.autoconfigure.MultipartProperties;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -29,6 +32,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /** The only place exceptions are caught; every error leaves as an RFC 9457 problem detail with an errorCode. */
 @Slf4j
@@ -38,6 +42,15 @@ public class GlobalExceptionHandler {
     private static final String ERROR_CODE = "errorCode";
     private static final String FIELD_ERRORS = "fieldErrors";
     private static final String GENERIC_FAILURE = "Something went wrong. Please try again or contact support.";
+    private static final String UPLOAD_TOO_LARGE_DETAIL = "The file is too large. The limit is %d MB.";
+
+    private final String uploadTooLargeDetail;
+
+    // Built from spring.servlet.multipart.max-file-size, so the message always states the configured limit.
+    public GlobalExceptionHandler(MultipartProperties multipartProperties) {
+        this.uploadTooLargeDetail = UPLOAD_TOO_LARGE_DETAIL.formatted(
+                multipartProperties.getMaxFileSize().toMegabytes());
+    }
 
     @ExceptionHandler(IscException.class)
     ProblemDetail handleDomain(IscException ex) {
@@ -63,6 +76,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     ProblemDetail handleMalformed(Exception ex) {
         return buildProblemDetail(BAD_REQUEST, MALFORMED_REQUEST, ex, "The request could not be read");
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ProblemDetail handleUploadTooLarge(MaxUploadSizeExceededException ex) {
+        return buildProblemDetail(CONTENT_TOO_LARGE, UPLOAD_TOO_LARGE, ex, uploadTooLargeDetail);
     }
 
     @ExceptionHandler(AuthenticationException.class)

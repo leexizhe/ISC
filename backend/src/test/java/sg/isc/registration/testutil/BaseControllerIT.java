@@ -183,6 +183,37 @@ public abstract class BaseControllerIT {
         return api.post(API + "/sessions/" + examSessionId + "/release", "{}");
     }
 
+    protected TestResponse reregister(long registrationId) {
+        return api.post(API + "/registrations/" + registrationId + "/reregister", "{}");
+    }
+
+    protected TestResponse certificatePdf(long certificateId) {
+        return api.get(API + "/certificates/" + certificateId + "/pdf");
+    }
+
+    /** The new session's id from a successful {@link #createSession} response. */
+    protected static long sessionId(TestResponse createResponse) {
+        return assertSuccess(createResponse).json().path("session").path("id").asLong();
+    }
+
+    // ---- Participant photos ----
+
+    protected TestResponse uploadPhoto(long participantId, byte[] image) {
+        return api.postFile(API + "/participants/" + participantId + "/photo", "file", "photo.jpg", image);
+    }
+
+    protected TestResponse getPhoto(long participantId) {
+        return api.get(API + "/participants/" + participantId + "/photo");
+    }
+
+    protected TestResponse deletePhoto(long participantId) {
+        return api.delete(API + "/participants/" + participantId + "/photo");
+    }
+
+    protected TestResponse getParticipant(long participantId) {
+        return api.get(API + "/participants/" + participantId);
+    }
+
     protected static JsonNode findRegistration(JsonNode sessionDetail, long registrationId) {
         for (JsonNode registration : sessionDetail.path("registrations")) {
             if (registration.path("id").asLong() == registrationId) {

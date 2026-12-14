@@ -15,10 +15,12 @@ public record CertificateView(
         String courseName,
         LocalDate assessmentDate,
         LocalDate issueDate,
-        LocalDate expiryDate) {
+        LocalDate expiryDate,
+        // Normalised passport photo JPEG, or null: the certificate is then drawn without one.
+        byte[] photo) {
 
     public static CertificateView from(
-            Certificate certificate, Participant participant, Course course, ExamSession examSession) {
+            Certificate certificate, Participant participant, Course course, ExamSession examSession, byte[] photo) {
         return new CertificateView(
                 certificate.getCertNo(),
                 participant.getFullName(),
@@ -27,6 +29,7 @@ public record CertificateView(
                 course.getName(),
                 examSession != null ? examSession.getExamDate() : certificate.getIssueDate(),
                 certificate.getIssueDate(),
-                certificate.getExpiryDate());
+                certificate.getExpiryDate(),
+                photo);
     }
 }

@@ -44,8 +44,12 @@ public class EcertComposer implements EmailComposer {
 
         String subject =
                 "[ISC] Congratulations - E-Certificate for " + data.course().getName();
-        byte[] pdf = certificatePdfRenderer.render(
-                CertificateView.from(certificate, entry.participant(), data.course(), data.examSession()));
+        byte[] pdf = certificatePdfRenderer.render(CertificateView.from(
+                certificate,
+                entry.participant(),
+                data.course(),
+                data.examSession(),
+                data.findPhoto(entry.participant().getId()).orElse(null)));
         EmailMessage.Attachment attachment =
                 new EmailMessage.Attachment(certificate.getCertNo() + ".pdf", MediaType.APPLICATION_PDF_VALUE, pdf);
         return new EmailMessage(subject, mailTemplates.render(TEMPLATE, context), List.of(attachment));

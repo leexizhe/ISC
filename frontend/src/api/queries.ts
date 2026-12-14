@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from './client'
-import type { Course, EmailLog, Registration, RegistrationStatus } from './types'
+import type { Course, EmailLog, Registration } from './types'
 import { notifyError, notifySuccess } from '../lib/format'
 
 // Every successful mutation invalidates all cached queries (see main.tsx), so hooks here need no invalidation lists.
@@ -25,11 +25,7 @@ export function courseOptions(courses: Course[] | undefined, activeOnly = true) 
   return [...groups.entries()].map(([group, items]) => ({ group, items }))
 }
 
-/** Mirrors the backend rule: only failed or absent attempts can be re-registered. */
-export const canReregister = (status: RegistrationStatus) => status === 'FAILED' || status === 'ABSENT'
-
-export const isOpen = (status: RegistrationStatus) => status === 'PENDING' || status === 'SCHEDULED'
-
+/** Re-registers a failed or absent attempt. Offer it only where the row's `canReregister` is true. */
 export function useReregister() {
   return useMutation({
     mutationFn: (registrationId: number) =>

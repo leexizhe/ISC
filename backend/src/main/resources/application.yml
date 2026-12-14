@@ -22,10 +22,15 @@ spring:
           time_zone: UTC
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
-    # "mock" loads demo data into an empty database. Set ISC_LIQUIBASE_CONTEXTS=prod (or any other value) to skip it.
-    contexts: ${ISC_LIQUIBASE_CONTEXTS:mock}
-    # ISC_DB_RESET=true drops every table on startup and rebuilds the schema (and mock data) from scratch.
+    # ISC_DB_RESET=true drops every table on startup and rebuilds the schema from scratch (plus demo data with the
+    # "demo" profile).
     drop-first: ${ISC_DB_RESET:false}
+  servlet:
+    multipart:
+      # Passport photos; the browser uploads an already-cropped JPEG, far below this. GlobalExceptionHandler states
+      # max-file-size in the 413 message.
+      max-file-size: 5MB
+      max-request-size: 6MB
   mail:
     host: ${ISC_MAIL_HOST:localhost}
     port: ${ISC_MAIL_PORT:6002}
@@ -40,6 +45,10 @@ spring:
 
 server:
   port: ${ISC_PORT:6005}
+  tomcat:
+    # Read (and discard) the rest of an oversized upload, so the client receives the 413 instead of a reset
+    # connection. Above this, Tomcat still closes the connection.
+    max-swallow-size: 20MB
   servlet:
     session:
       timeout: 8h

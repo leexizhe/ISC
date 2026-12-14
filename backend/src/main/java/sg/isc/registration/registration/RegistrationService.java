@@ -5,9 +5,7 @@ import static sg.isc.registration.common.ErrorCode.DUPLICATE_OPEN_REGISTRATION;
 import static sg.isc.registration.common.ErrorCode.REGISTRATION_NOT_CANCELLABLE;
 import static sg.isc.registration.common.ErrorCode.REGISTRATION_NOT_FOUND;
 import static sg.isc.registration.common.ErrorCode.REGISTRATION_NOT_REREGISTRABLE;
-import static sg.isc.registration.registration.Registration.Status.ABSENT;
 import static sg.isc.registration.registration.Registration.Status.CANCELLED;
-import static sg.isc.registration.registration.Registration.Status.FAILED;
 import static sg.isc.registration.registration.Registration.Status.PENDING;
 
 import io.micrometer.core.instrument.MeterRegistry;
@@ -138,7 +136,7 @@ public class RegistrationService {
     }
 
     private boolean isReregistrable(Registration registration) {
-        return registration.getStatus() == FAILED || registration.getStatus() == ABSENT;
+        return Registration.Status.REREGISTRABLE.contains(registration.getStatus());
     }
 
     private Registration buildPendingRegistration(Long participantId, Course course, String remarks) {

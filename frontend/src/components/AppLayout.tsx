@@ -38,7 +38,14 @@ export function AppLayout() {
       <AppShell.Header bg="#0b2a4a" c="white">
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
           <Group gap="sm" wrap="nowrap">
-            <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" color="white" />
+            <Burger
+              opened={opened}
+              onClick={toggle}
+              hiddenFrom="sm"
+              size="sm"
+              color="white"
+              aria-label="Toggle navigation"
+            />
             <ThemeIcon color="yellow.6" variant="filled" radius="xl">
               <IconAnchor size={18} />
             </ThemeIcon>

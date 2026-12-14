@@ -52,6 +52,8 @@ export interface ParticipantInput {
 export interface Participant extends ParticipantInput {
   id: number
   idNumber: string
+  /** Same-origin photo URL with a version (?v=), or null without a photo. */
+  photoUrl: string | null
 }
 
 export interface Registration {
@@ -74,6 +76,8 @@ export interface Registration {
   assessorRemarks: string | null
   registeredAt: string
   resultRecordedAt: string | null
+  /** Failed or absent with no open registration for this course yet; the backend works it out. */
+  canReregister: boolean
   sessionId: number | null
   examDate: string | null
   certificateId: number | null

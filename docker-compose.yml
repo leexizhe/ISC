@@ -12,11 +12,42 @@ services:
       - "6001:3306"
     volumes:
       - isc-mysql-data:/var/lib/mysql
+      # The demo data script, loaded by the demo-data service below (or by hand: see CLAUDE.md, Commands).
+      - ./backend/src/test/resources/db/demo:/demo:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
       interval: 5s
       timeout: 3s
       retries: 20
+
+  # Loads the demo data into a fresh database. It waits until the backend's Liquibase has finished a run (the schema
+  # exists), then loads demo-data.sql only if there are no participants, so a database with data is never touched.
+  # Reset: stop the backend, `docker compose down -v`, `docker compose up -d`, start the backend.
+  demo-data:
+    image: mysql:8.4
+    container_name: isc-demo-data
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: "no"
+    environment:
+      MYSQL_PWD: isc
+    volumes:
+      - ./backend/src/test/resources/db/demo:/demo:ro
+    entrypoint:
+      - sh
+      - -c
+      - |
+        query() { mysql -h mysql -u isc isc -N -e "$$1" 2>/dev/null; }
+        echo "Waiting for the backend to create the schema..."
+        until [ "$$(query 'SELECT COUNT(*) FROM DATABASECHANGELOGLOCK l JOIN DATABASECHANGELOG c WHERE l.LOCKED = 0')" -gt 0 ] 2>/dev/null; do
+          sleep 2
+        done
+        if [ "$$(query 'SELECT COUNT(*) FROM participant')" = 0 ]; then
+          mysql -h mysql -u isc isc < /demo/demo-data.sql && echo "Demo data loaded."
+        else
+          echo "Database has data; demo data not loaded."
+        fi
 
   mailpit:
     image: axllent/mailpit:latest
@@ -24,6 +55,40 @@ services:
     ports:
       - "6002:1025"   # SMTP
       - "6003:8025"   # Web UI
+    environment:
+      TZ: Asia/Singapore
+
+  # E2E stack (profile "e2e"), the same services on 5XXX ports instead of 6XXX. The database lives in tmpfs, so every
+  # `npm run e2e` recreates it empty; the e2e setup then loads the demo data. Dev data is never touched.
+  mysql-e2e:
+    image: mysql:8.4
+    container_name: isc-mysql-e2e
+    profiles: ["e2e"]
+    environment:
+      MYSQL_DATABASE: isc
+      MYSQL_USER: isc
+      MYSQL_PASSWORD: isc
+      MYSQL_ROOT_PASSWORD: root
+      TZ: Asia/Singapore
+    ports:
+      - "5001:3306"
+    tmpfs:
+      - /var/lib/mysql
+    volumes:
+      - ./backend/src/test/resources/db/demo:/demo:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  mailpit-e2e:
+    image: axllent/mailpit:latest
+    container_name: isc-mailpit-e2e
+    profiles: ["e2e"]
+    ports:
+      - "5002:1025"   # SMTP
+      - "5003:8025"   # Web UI and API
     environment:
       TZ: Asia/Singapore
 

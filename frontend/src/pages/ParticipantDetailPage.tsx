@@ -1,11 +1,12 @@
-import { Anchor, Button, Card, Grid, Group, Stack, Table, Text, Title } from '@mantine/core'
+import { Anchor, Button, Card, Flex, Grid, Group, Stack, Table, Text, Title } from '@mantine/core'
 import { useQuery } from '@tanstack/react-query'
 import { IconArrowBackUp, IconUserPlus } from '@tabler/icons-react'
 import { Link, useParams } from 'react-router-dom'
 import { api, API_BASE } from '../api/client'
-import { canReregister, isOpen, useReregister } from '../api/queries'
+import { useReregister } from '../api/queries'
 import type { ParticipantDetail } from '../api/types'
 import { Field } from '../components/Field'
+import { ParticipantPhoto } from '../components/ParticipantPhoto'
 import { StatusBadge } from '../components/StatusBadge'
 import { fmtDate, fmtDateTime } from '../lib/format'
 
@@ -20,7 +21,6 @@ export function ParticipantDetailPage() {
 
   if (!data) return null
   const { participant: p, registrations } = data
-  const hasOpen = (courseId: number) => registrations.some((r) => r.courseId === courseId && isOpen(r.status))
 
   return (
     <Stack>
@@ -37,30 +37,33 @@ export function ParticipantDetailPage() {
       </Group>
 
       <Card withBorder>
-        <Grid>
-          <Field label="Residency">{p.residency === 'LOCAL' ? 'Local' : 'Foreigner'}</Field>
-          {p.residency === 'LOCAL' ? (
-            <>
-              <Field label="NRIC">{p.nric}</Field>
-              <Field label="Citizenship">
-                {p.citizenship === 'SINGAPORE_CITIZEN' ? 'Singapore Citizen' : 'Singapore PR'}
-              </Field>
-            </>
-          ) : (
-            <>
-              <Field label="Passport">{p.passportNo}</Field>
-              <Field label="Nationality">{p.nationality}</Field>
-              <Field label="Passport expiry">{fmtDate(p.passportExpiry)}</Field>
-              <Field label="FIN">{p.fin}</Field>
-            </>
-          )}
-          <Field label="Date of birth">{fmtDate(p.dateOfBirth)}</Field>
-          <Field label="Email">{p.email}</Field>
-          <Field label="Mobile">{p.mobile}</Field>
-          <Field label="Company">{p.company}</Field>
-          <Field label="CoC grade">{p.cocGrade}</Field>
-          <Field label="CoC number">{p.cocNumber}</Field>
-        </Grid>
+        <Flex gap="lg" direction={{ base: 'column', sm: 'row' }} align={{ base: 'center', sm: 'flex-start' }}>
+          <ParticipantPhoto participantId={p.id} photoUrl={p.photoUrl} />
+          <Grid flex={1} w="100%">
+            <Field label="Residency">{p.residency === 'LOCAL' ? 'Local' : 'Foreigner'}</Field>
+            {p.residency === 'LOCAL' ? (
+              <>
+                <Field label="NRIC">{p.nric}</Field>
+                <Field label="Citizenship">
+                  {p.citizenship === 'SINGAPORE_CITIZEN' ? 'Singapore Citizen' : 'Singapore PR'}
+                </Field>
+              </>
+            ) : (
+              <>
+                <Field label="Passport">{p.passportNo}</Field>
+                <Field label="Nationality">{p.nationality}</Field>
+                <Field label="Passport expiry">{fmtDate(p.passportExpiry)}</Field>
+                <Field label="FIN">{p.fin}</Field>
+              </>
+            )}
+            <Field label="Date of birth">{fmtDate(p.dateOfBirth)}</Field>
+            <Field label="Email">{p.email}</Field>
+            <Field label="Mobile">{p.mobile}</Field>
+            <Field label="Company">{p.company}</Field>
+            <Field label="CoC grade">{p.cocGrade}</Field>
+            <Field label="CoC number">{p.cocNumber}</Field>
+          </Grid>
+        </Flex>
       </Card>
 
       <Card withBorder>
@@ -120,7 +123,7 @@ export function ParticipantDetailPage() {
                     )}
                   </Table.Td>
                   <Table.Td>
-                    {canReregister(r.status) && !hasOpen(r.courseId) && (
+                    {r.canReregister && (
                       <Button
                         size="compact-xs"
                         variant="light"
