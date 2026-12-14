@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Schema and course catalogue, run by the backend on startup. Changesets are append-only: never edit an applied one;
+  add a new numbered file under changes/ and include it here.
+-->
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                            http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <include file="changes/001-schema.xml" relativeToChangelogFile="true"/>
+    <include file="changes/002-seed-courses.xml" relativeToChangelogFile="true"/>
+    <include file="changes/004-timestamps-to-utc.xml" relativeToChangelogFile="true"/>
+    <include file="changes/005-one-open-registration-index.xml" relativeToChangelogFile="true"/>
+    <include file="changes/006-participant-photo.xml" relativeToChangelogFile="true"/>
+</databaseChangeLog>

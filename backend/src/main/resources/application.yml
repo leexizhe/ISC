@@ -21,9 +21,9 @@ spring:
         jdbc:
           time_zone: UTC
   liquibase:
-    change-log: classpath:db/changelog/db.changelog-master.yaml
-    # ISC_DB_RESET=true drops every table on startup and rebuilds the schema from scratch (plus demo data with the
-    # "demo" profile).
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    # ISC_DB_RESET=true drops every table on startup and rebuilds the schema and courses from scratch. Demo data is
+    # not part of it: the demo-data compose service loads that into an empty database.
     drop-first: ${ISC_DB_RESET:false}
   servlet:
     multipart:

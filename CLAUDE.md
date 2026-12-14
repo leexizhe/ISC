@@ -81,14 +81,16 @@ One package per domain (`auth`, `course`, `participant`, `registration`, `sessio
   use the injected `Clock` (zone `isc.zone`, Asia/Singapore): `LocalDate.now(clock)`, never `LocalDate.now()`.
 - **Security.** One role, HTTP-session login (`POST /api/v1/auth/login`), `csrf.spa()` (readable `XSRF-TOKEN` cookie
   echoed as `X-XSRF-TOKEN`), 401 JSON instead of redirects.
-- **Liquibase** (`db/changelog/changes/`): changesets are append-only. Never edit an applied one (checksums would break
-  existing databases); add a new numbered file and include it in `db.changelog-master.yaml`. `main` holds the schema
-  and the course catalogue only. The demo data is test data and not a changeset: a plain SQL script,
-  `src/test/resources/db/demo/demo-data.sql`, mounted at `/demo` and loaded by the `demo-data` compose service (dev) or
-  `e2e/demo-data.setup.ts` (e2e), never by Liquibase. It starts by truncating every data table (not `course` or
-  `app_user`), so it stays re-runnable; a new data table must be added to that list. It replaced main's old
-  `003-mock-data`; 004 stays because it is applied. Demo timestamps use `UTC_TIMESTAMP()`, dates `CURDATE()`. The e2e
-  specs depend on specific demo rows and ids (`frontend/e2e/demo-data.ts`): keep the two in step.
+- **Liquibase** (`db/changelog/changes/`, XML): changesets are append-only. Never edit an applied one (checksums would
+  break existing databases); add a new numbered `.xml` file and include it in `db.changelog-master.xml`. The changelog
+  was YAML until December 2026; a database created from the YAML files must be recreated (`docker compose down -v`),
+  as Liquibase identifies a changeset by id, author and file path. `main` holds the schema and the course catalogue
+  only. The demo data is test data and not a changeset: a plain SQL script, `src/test/resources/db/demo/demo-data.sql`,
+  mounted at `/demo` and loaded by the `demo-data` compose service (dev) or `e2e/demo-data.setup.ts` (e2e), never by
+  Liquibase. It starts by truncating every data table (not `course` or `app_user`), so it stays re-runnable; a new data
+  table must be added to that list. It replaced main's old `003-mock-data`; 004 stays because it is applied. Demo
+  timestamps use `UTC_TIMESTAMP()`, dates `CURDATE()`. The e2e specs depend on specific demo rows and ids
+  (`frontend/e2e/demo-data.ts`): keep the two in step.
 
 ### Frontend
 
